@@ -1,0 +1,4 @@
+test/
+*.json
+__pycache__/
+*.bat
