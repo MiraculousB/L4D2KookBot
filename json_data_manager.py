@@ -1,7 +1,7 @@
 from decorator import singleton
 import asyncio
 import json
-from steamRequestor import SteamNameRequestor
+from steam_name_Requestor import SteamNameRequestor
 
 
 class ConfigType:
@@ -163,7 +163,7 @@ class ConfigManager:
             json.dump(data, f, ensure_ascii=False, indent=4)
 
 
-    def _isContainSteamId(data: list, steamId: str):
+    def _isContainSteamId(self, data: list, steamId: str):
         flag = 0
         for my_dict in data:
             if my_dict[JsonConstants.PlayerInfo.STEAM_ID] == steamId:
@@ -171,23 +171,21 @@ class ConfigManager:
         return flag
 
 
-    def _delBySteamId(data: list, steamId: str):
+    def _delBySteamId(self, data: list, steamId: str):
         for my_dict in data:
             if my_dict[JsonConstants.PlayerInfo.STEAM_ID] == steamId:
                 data.remove(my_dict)
 
 
-    def _updateInfoBySteamId(data: list, steamId: str, tag: str,currentName: str):
+    def _updateInfoBySteamId(self, data: list, steamId: str, tag: str,currentName: str):
         for my_dict in data:
             if my_dict[JsonConstants.PlayerInfo.STEAM_ID] == steamId:
                 my_dict[JsonConstants.PlayerInfo.TAG] = tag
                 my_dict[JsonConstants.PlayerInfo.CURRENT_NAME] = currentName
 
 
-    def _isListContainStr(data: list, string: str):
+    def _isListContainStr(self, data: list, string: str):
         return string in data
-
-   = ConfigManager("123")
 
 if __name__ == "__main__":
     pass

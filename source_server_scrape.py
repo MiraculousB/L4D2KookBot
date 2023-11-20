@@ -1,10 +1,7 @@
 import socket
 from time import sleep
 import asyncio
-import configManager
-from configManager import ConfigType
-from configManager import JsonConstants
-import decorator
+from json_data_manager import *
 from collections import defaultdict
 
 class ServerInfoConstants:
@@ -29,7 +26,7 @@ cacheServerInfo = defaultdict(dict)
 async def query(isQueryByAutoRun, queryType: QueryType):
     _init()
     res = defaultdict(dict)
-    await configManager.updateAllCurrentName()
+    await ConfigManager().updateAllCurrentName()
 
     async def challengeCallback(responeData: bytes, targetAddress: str, queryType: QueryType):
         challenge = responeData[5:9]
@@ -48,7 +45,7 @@ async def query(isQueryByAutoRun, queryType: QueryType):
             if len(sbList) != 0:
                 tagList = []
                 for i in sbList:
-                    tagList.append(configManager.getTagByCurrentName(i))
+                    tagList.append(ConfigManager().getTagByCurrentName(i))
                 res[targetAddress][ServerInfoConstants.sbList] = tagList
         elif queryType == QueryType.SERVER_INFO:
             serverName,mapName = praseServerInfo(responeData)
@@ -116,7 +113,6 @@ async def send_with_retry(
 
     sock.close()
 
-
 def prasePlayerInfo(data: bytes):
     serverPlayerList = []
     resultList = []
@@ -153,8 +149,8 @@ def _init():
 
     playerNameList = []
     ipList = []
-    ipList.extend(configManager.query(ConfigType.IP)) 
-    for dict in configManager.query(ConfigType.PLAYER_INFO):
+    ipList.extend(ConfigManager().query(ConfigType.IP)) 
+    for dict in ConfigManager().query(ConfigType.PLAYER_INFO):
         playerNameList.append(dict[JsonConstants.PlayerInfo.CURRENT_NAME]) 
 
 if __name__ == "__main__":

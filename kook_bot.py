@@ -1,19 +1,15 @@
 from datetime import datetime
 from khl import EventTypes, Bot, Event
-from khl.card import Card, CardMessage, Module, Types, Element, Struct
-import steamIdUtils
+from khl.card import Card, CardMessage, Module, Types, Element
+import steam_id_utils
 import traceback
 import source_server_scrape
-from source_server_scrape import ServerInfoConstants
-from source_server_scrape import QueryType
+from source_server_scrape import *
 from khl import Bot, Message
-from configManager import ConfigManager
-from configManager import ConfigType
-from configManager import JsonConstants
-from KookApi import KookMessageUtil
-from KookApi import KookApiClient
-from commonApi import commonApiClient
-
+from json_data_manager import *
+from kook_api import *
+from common_api import commonApiClient
+import sys
 
 class ButtonEventType:
     UPDATE_SERVER_ENEMY_STATUS = "UPDATE_SERVER_ENEMY_STATUS"
@@ -31,11 +27,10 @@ class MarkDownList(list):
 
 
 ## websocket
-configManager = ConfigManager()
+configManager = ConfigManager(sys.argv[1])
 bot = Bot(token=configManager.query(ConfigType.BOT_TOKEN))
 L4d2channelId = configManager.query(ConfigType.CHANNEL_ID)
 commonClient = commonApiClient()
-
 
 async def updateSbInfoMsg(isQueryByAutoRun):
     try:
@@ -121,7 +116,7 @@ async def test2(msg: Message, steamId: str, tag: str):
     try:
         parts = steamId.split(":")
         if len(parts) == 3:
-            steamId = steamIdUtils.convert_64bit(steamId)
+            steamId = steam_id_utils.convert_64bit(steamId)
         configManager.updateOrAdd(ConfigType.PLAYER_INFO, steamId, tag)
 
         await msg.reply(str(configManager.queryGetString(ConfigType.PLAYER_INFO)))
@@ -244,9 +239,8 @@ async def btn_click_event(b: Bot, e: Event):
         await queryServerPlayers(False)
 
 
-@bot.task.add_interval(minutes=1)  # 在这里传入参数，设定任务时间
-async def task_interval_def():  # 函数不需要入参
+@bot.task.add_interval(minutes=1)
+async def task_interval_def():
     await updateSbInfoMsg(True)
-
 
 bot.run()

@@ -1,4 +1,3 @@
-import steamRequestor
 def convert_64bit(steam_id):
     # Steam ID 的格式为 STEAM_X:Y:Z，其中 X、Y、Z 是数字
     parts = steam_id.split(':')

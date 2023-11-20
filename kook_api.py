@@ -1,6 +1,5 @@
 from decorator import printRes
-from configManager import manager
-from configManager import ConfigType
+from json_data_manager import *
 import requests
 import json
 
@@ -14,7 +13,7 @@ class KookApiClient:
     def __init__(self):
         self.headers = {
             "User-Agent": "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/91.0.4472.124 Safari/537.36",
-            "Authorization": "Bot " + configManager.query(ConfigType.BOT_TOKEN),
+            "Authorization": "Bot " + ConfigManager().query(ConfigType.BOT_TOKEN),
             "Content-type": "application/json",
         }
 
@@ -30,7 +29,7 @@ class KookApiClient:
 
     def getMsgList(self):
         url = self.GET_MSG_LIST_URL
-        url += "?target_id=" + configManager.query(ConfigType.CHANNEL_ID)
+        url += "?target_id=" + ConfigManager().query(ConfigType.CHANNEL_ID)
         url += "?page_size=" + "10"
 
         response = requests.get(url, headers=self.headers)
@@ -52,7 +51,7 @@ class KookApiClient:
     def sendMsg(self, content: str):
         url = self.SEND_MSG_URL
         postData = {
-            "target_id": configManager.query(ConfigType.CHANNEL_ID),
+            "target_id": ConfigManager().query(ConfigType.CHANNEL_ID),
             "content": content,
             "type" : 9
         }
@@ -67,12 +66,12 @@ class KookMessageUtil:
         client = KookApiClient()
 
         lastestMsgId = client.getMsgList()["data"]["items"][-1]["id"]
-        lastPlayerInfoMsgId = configManager.query(ConfigType.LAST_PLAYER_INFO_MSG_ID)
+        lastPlayerInfoMsgId = ConfigManager().query(ConfigType.LAST_PLAYER_INFO_MSG_ID)
 
         if lastestMsgId != lastPlayerInfoMsgId:
             client.deleteMsg(lastPlayerInfoMsgId)
             newMsgId = client.sendMsg(content)["data"]["msg_id"]
-            configManager.updateOrAdd(ConfigType.LAST_PLAYER_INFO_MSG_ID, newMsgId)
+            ConfigManager().updateOrAdd(ConfigType.LAST_PLAYER_INFO_MSG_ID, newMsgId)
         else:
             client.updateMsg(lastPlayerInfoMsgId, content)
 
