@@ -1,0 +1,247 @@
+import asyncio
+from datetime import datetime
+from khl import EventTypes, Bot, Event
+from khl.card import Card, CardMessage, Module, Types, Element
+import traceback
+from khl import Bot, Message
+from .kook_api import *
+from .common import *
+from .steam import *
+
+class ButtonEventType:
+    UPDATE_SERVER_ENEMY_STATUS = "UPDATE_SERVER_ENEMY_STATUS"
+    QUERY_PLAYER = "QUERY_PLAYER"
+    QUERY_IP = "QUERY_IP"
+    QUERY_SERVER_PLAYERS_INFO = "QUERY_SERVER_PLAYERS_INFO"
+
+
+class MD_InLineCodeFormatList(list):
+    def __str__(self):
+        listStr = ""
+        for i in self:
+            listStr += f"`{i}`, "
+        return listStr[:-2]
+
+class KookBot:
+    def __init__(self, channelId):
+        ## websocket
+        self.configManager = ConfigManager(channelId)
+        self.bot = Bot(token=self.configManager.query(ConfigType.BOT_TOKEN))
+        self.L4d2channelId = self.configManager.query(ConfigType.CHANNEL_ID)
+        self.commonClient = CommonApiClient()
+
+    async def setupBot(self):
+        @self.bot.command(name="添加更新龙鸣")
+        async def addOrUpdateSB(msg: Message, steamId: str, tag: str):
+            try:
+                parts = steamId.split(":")
+                if len(parts) == 3:
+                    steamId = steam_id_utils.convert_64bit(steamId)
+                self.configManager.updateOrAdd(ConfigType.PLAYER_INFO, steamId, tag)
+
+                await msg.reply(str(self.configManager.queryGetString(ConfigType.PLAYER_INFO)))
+
+            except:
+                print(traceback.format_exc())
+
+
+        @self.bot.command(name="删除龙鸣")
+        async def deleteSB(msg: Message, steamId: str):
+            try:
+                self.configManager.delete(ConfigType.PLAYER_INFO, steamId)
+
+                await msg.reply(str(self.configManager.queryGetString(ConfigType.PLAYER_INFO)))
+
+            except:
+                print(traceback.format_exc())
+
+
+        @self.bot.command(name="添加IP")
+        async def addIP(msg: Message, ip: str):
+            try:
+                self.configManager.updateOrAdd(ConfigType.IP, ip)
+
+                await msg.reply(str(self.configManager.queryGetString(ConfigType.IP)))
+
+            except:
+                print(traceback.format_exc())
+
+
+        @self.bot.command(name="删除IP")
+        async def deleteIP(msg: Message, ip: str):
+            try:
+                self.configManager.delete(ConfigType.IP, ip)
+
+                await msg.reply(str(self.configManager.queryGetString(ConfigType.IP)))
+
+            except:
+                print(traceback.format_exc())
+
+
+        @self.bot.command(name="帮助")
+        async def help(msg: Message):
+            try:
+                await msg.reply(
+                    "Steam_ID可通过在游戏中时，控制台输入status查询\n\n/添加更新龙鸣 <steamId/steamId64> <称呼>\n/删除龙鸣 <steamId>\n/添加IP <ipAddress>\n/删除IP <ipAddress>"
+                )
+
+                cm = CardMessage()
+                helpMessage = Card(
+                    Module.ActionGroup(
+                        Element.Button(
+                            "查询龙鸣名单",
+                            value=ButtonEventType.QUERY_PLAYER,
+                            click=Types.Click.RETURN_VAL,
+                            theme=Types.Theme.INFO,
+                        ),
+                        Element.Button(
+                            "查询IP",
+                            value=ButtonEventType.QUERY_IP,
+                            click=Types.Click.RETURN_VAL,
+                            theme=Types.Theme.INFO,
+                        ),
+                        Element.Button(
+                            "更新龙鸣当前状态",
+                            value=ButtonEventType.UPDATE_SERVER_ENEMY_STATUS,
+                            click=Types.Click.RETURN_VAL,
+                            theme=Types.Theme.INFO,
+                        ),
+                        Element.Button(
+                            "查询服务器在线人员",
+                            value=ButtonEventType.QUERY_SERVER_PLAYERS_INFO,
+                            click=Types.Click.RETURN_VAL,
+                            theme=Types.Theme.INFO,
+                        ),
+                    )
+                )
+
+                cm.append(helpMessage)
+                await msg.reply(cm)
+            except:
+                print(traceback.format_exc())
+
+        @self.bot.on_startup
+        async def bot_start_task(bot: Bot):
+            jsonData = KookApiClient().getMsgList()
+            for item in jsonData["data"]["items"]:
+                if item["content"] == "拷打机器人已激活":
+                    KookApiClient().deleteMsg(item["id"])
+                elif item["content"] == "拷打机器人已关闭":
+                    KookApiClient().deleteMsg(item["id"])
+            await self.sendMsg("拷打机器人已激活")
+            await SourceServerScraper().query(True, QueryType.SERVER_INFO)
+
+        @self.bot.on_shutdown
+        async def test_shutdown_task(b: Bot):
+            await self.sendMsg("拷打机器人已关闭")
+
+
+        @self.bot.on_event(EventTypes.MESSAGE_BTN_CLICK)
+        async def btn_click_event(b: Bot, e: Event):
+            print(e.target_id)
+            print(e.body, "\n")
+            if e.body["value"] == ButtonEventType.QUERY_IP:
+                await self.queryIP()
+            elif e.body["value"] == ButtonEventType.QUERY_PLAYER:
+                await self.queryPlayers()
+            elif e.body["value"] == ButtonEventType.UPDATE_SERVER_ENEMY_STATUS:
+                await self.updateSbInfoMsg(False)
+            elif e.body["value"] == ButtonEventType.QUERY_SERVER_PLAYERS_INFO:
+                await self.queryServerPlayers(False)
+
+
+        @self.bot.task.add_interval(minutes=1)
+        async def task_interval_def():
+            await self.updateSbInfoMsg(True)
+
+
+    async def sendMsg(msg: str):
+        try:
+            KookApiClient().sendMdMsg(msg)
+        except:
+            print(traceback.format_exc())
+
+    async def updateSbInfoMsg(self, isQueryByAutoRun):
+        try:
+            currentTime = datetime.now().strftime("%H:%M:%S")
+            newMsg = f"---\n更新于*{currentTime}*\n"
+            flag = 0
+            count = 0
+            playerInfoDict = await SourceServerScraper().query(isQueryByAutoRun, QueryType.PLAYER_INFO)
+            serverInfoDict = await SourceServerScraper().query(False, QueryType.SERVER_INFO)
+            for ip, value in playerInfoDict.items():
+                if ServerInfoConstants.sbList in value:
+                    flag = 1
+                    count+=1
+                    redirectUrl = self.commonClient.getShortUrl(
+                        "steam://connect/" + ip
+                    )
+                    newMsg += f"{str(count)}、{serverInfoDict[ip][ServerInfoConstants.serverName]}\n     IP： [{ip}(点击加入服务器)]({redirectUrl}) , 服务器人数**{len(value[ServerInfoConstants.serverPlayerList])}**， 存在龙鸣：{MD_InLineCodeFormatList(value[ServerInfoConstants.sbList])}\n"
+                    # newMsg += f"{str(count)}、IP： [{ip}(点击加入服务器)]({redirectUrl}) , 服务器人数**{len(value[ServerInfoConstants.serverPlayerList])}**， 存在龙鸣：{MarkDownList(value[ServerInfoConstants.sbList])}\n人员{value[ServerInfoConstants.serverPlayerList]}\n"
+                    # newMsg += f"查询到{value[ServerInfoConstants.sbList]}位于{key}, 服务器人数{len(value[ServerInfoConstants.serverPlayerList])}, 人员{value[ServerInfoConstants.serverPlayerList]}\n"
+
+            if flag == 0:
+                newMsg += "没有查询到龙鸣\n"
+            newMsg += "---\n"
+            KookMessageUtil().updateServerPlayerMsg(newMsg)
+        except:
+            print(traceback.format_exc())
+
+
+    async def queryServerPlayers(self, isQueryByAutoRun):
+        try:
+            newMsg = ""
+            count = 0
+            playerInfoDict = await SourceServerScraper().query(isQueryByAutoRun, QueryType.PLAYER_INFO)
+            serverInfoDict = await SourceServerScraper().query(False, QueryType.SERVER_INFO)
+            for ip, playerInfoDict in playerInfoDict.items():
+                if ServerInfoConstants.serverPlayerList in playerInfoDict:
+                    count+=1
+                    redirectUrl = self.commonClient.getShortUrl(
+                        "steam://connect/" + ip
+                    )
+                    newMsg += f"{str(count)}、{serverInfoDict[ip][ServerInfoConstants.serverName]}\n     IP：[{ip}]({redirectUrl}), 服务器人数{len(playerInfoDict[ServerInfoConstants.serverPlayerList])}\n"
+
+            await self.sendMsg(newMsg)
+        except:
+            print(traceback.format_exc())
+
+    async def queryServerInfo(self, isQueryByAutoRun):
+        try:
+            newMsg = ""
+            count = 0
+            serverInfoDict = await SourceServerScraper().query(isQueryByAutoRun, QueryType.SERVER_INFO)
+            for ip, serverInfoDict in serverInfoDict.items():
+                if ServerInfoConstants.serverPlayerList in serverInfoDict:
+                    count+=1
+                    redirectUrl = self.commonClient.getShortUrl(
+                        "steam://connect/" + ip
+                    )
+                    newMsg += f"{str(count)}、IP：[{ip}]({redirectUrl}), 服务器人数{len(serverInfoDict[ServerInfoConstants.serverPlayerList])}\n"
+
+            await self.sendMsg(newMsg)
+        except:
+            print(traceback.format_exc())
+
+
+    async def queryPlayers(self):
+        try:
+            await self.sendMsg(str(self.configManager.queryGetString(ConfigType.PLAYER_INFO)))
+
+        except:
+            print(traceback.format_exc())
+
+
+    async def queryIP(self):
+        try:
+            await self.sendMsg(str(self.configManager.queryGetString(ConfigType.IP)))
+
+        except:
+            print(traceback.format_exc())
+
+    async def run(self):
+        await self.setupBot()
+        await self.bot.run()
+
+if __name__ == "__main__":
+    KookBot("7613839263785067").run()

@@ -1,8 +1,7 @@
-from decorator import singleton
 import asyncio
 import json
-from steam_name_Requestor import SteamNameRequestor
-
+from ..steam import SteamNameRequestor
+from ..common import singleton
 
 class ConfigType:
     IP = "IP"
@@ -19,14 +18,17 @@ class JsonConstants:
 
     playerInfo = "playerInfo"
     ip = "ip"
-    channelId = "channelId"
     playerInfoMsgId = "playerInfoMsgId"
     botToken = "botToken"
 
 @singleton
 class ConfigManager:
-    def __init__(self,channelId):
-        self.configName = f".\{channelId}.json"
+    def __init__(self, channelId):
+        self.channelId = channelId
+
+    @property
+    def configName(self) -> str:
+        return f".\{self.channelId}.json"
 
     
     def updateOrAdd(self, type: ConfigType, *args):
@@ -58,8 +60,6 @@ class ConfigManager:
                         JsonConstants.PlayerInfo.TAG: tag,
                     }
                     data[JsonConstants.playerInfo].append(new_dict)
-            elif type == ConfigType.CHANNEL_ID:
-                data[JsonConstants.channelId]=args[0]
             elif type == ConfigType.LAST_PLAYER_INFO_MSG_ID:
                 data[JsonConstants.playerInfoMsgId]=args[0]
             elif type == ConfigType.BOT_TOKEN:
@@ -83,8 +83,6 @@ class ConfigManager:
 
                 if isExsit:
                     self._delBySteamId(data[JsonConstants.playerInfo], steamId)
-            elif type == ConfigType.CHANNEL_ID:
-                data[JsonConstants.channelId]=""
             elif type == ConfigType.LAST_PLAYER_INFO_MSG_ID:
                 data[JsonConstants.playerInfoMsgId]=""
             elif type == ConfigType.BOT_TOKEN:
@@ -101,7 +99,7 @@ class ConfigManager:
             elif type == ConfigType.PLAYER_INFO:
                 return data[JsonConstants.playerInfo]
             elif type == ConfigType.CHANNEL_ID:
-                return data[JsonConstants.channelId]
+                return self.channelId
             elif type == ConfigType.LAST_PLAYER_INFO_MSG_ID:
                 return data[JsonConstants.playerInfoMsgId]
             elif type == ConfigType.BOT_TOKEN:

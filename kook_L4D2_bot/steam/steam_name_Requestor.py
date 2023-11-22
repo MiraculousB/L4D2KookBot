@@ -5,12 +5,15 @@ import httpx
 class SteamNameRequestor:
     def __init__(self, steamId):
         self.steamId = steamId
-        self.url = "https://steamcommunity.com/profiles/steamId/".replace(
-            "steamId", steamId
-        )
         self.headers = {
             "User-Agent": "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/91.0.4472.124 Safari/537.36",
         }
+
+    @property
+    def url(self) -> str:
+        return  "https://steamcommunity.com/profiles/steamId/".replace(
+            "steamId", self.steamId
+        )
 
     async def getNameBySteamIdAsync(self):
         try:

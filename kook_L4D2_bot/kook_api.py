@@ -1,7 +1,7 @@
-from decorator import printRes
-from json_data_manager import *
 import requests
 import json
+from .common import printRes
+from .data import ConfigManager,ConfigType
 
 class KookApiClient:
     BASE_URL = "https://www.kookapp.cn"
@@ -48,7 +48,7 @@ class KookApiClient:
         return jsonData
 
     @printRes
-    def sendMsg(self, content: str):
+    def sendMdMsg(self, content: str):
         url = self.SEND_MSG_URL
         postData = {
             "target_id": ConfigManager().query(ConfigType.CHANNEL_ID),
@@ -70,7 +70,7 @@ class KookMessageUtil:
 
         if lastestMsgId != lastPlayerInfoMsgId:
             client.deleteMsg(lastPlayerInfoMsgId)
-            newMsgId = client.sendMsg(content)["data"]["msg_id"]
+            newMsgId = client.sendMdMsg(content)["data"]["msg_id"]
             ConfigManager().updateOrAdd(ConfigType.LAST_PLAYER_INFO_MSG_ID, newMsgId)
         else:
             client.updateMsg(lastPlayerInfoMsgId, content)
