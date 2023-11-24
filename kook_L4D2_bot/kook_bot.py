@@ -1,4 +1,3 @@
-import asyncio
 from datetime import datetime
 from khl import EventTypes, Bot, Event
 from khl.card import Card, CardMessage, Module, Types, Element
@@ -6,7 +5,7 @@ import traceback
 from khl import Bot, Message
 from .kook_api import *
 from .common import *
-from .steam import *
+from .data import *
 
 class ButtonEventType:
     UPDATE_SERVER_ENEMY_STATUS = "UPDATE_SERVER_ENEMY_STATUS"
@@ -22,15 +21,19 @@ class MD_InLineCodeFormatList(list):
             listStr += f"`{i}`, "
         return listStr[:-2]
 
-class KookBot:
-    def __init__(self, channelId):
-        ## websocket
+@singleton
+class KookL4D2Bot:
+    def __init__(self, channelId, botToken):
+        self.channelId = channelId
+        self.botToken = botToken
+
+        self.kookClient = KookApiClient(botToken)
         self.configManager = ConfigManager(channelId)
-        self.bot = Bot(token=self.configManager.query(ConfigType.BOT_TOKEN))
+        self.bot = Bot(token=botToken)
         self.L4d2channelId = self.configManager.query(ConfigType.CHANNEL_ID)
         self.commonClient = CommonApiClient()
 
-    async def setupBot(self):
+    def setupBot(self):
         @self.bot.command(name="添加更新龙鸣")
         async def addOrUpdateSB(msg: Message, steamId: str, tag: str):
             try:
@@ -122,12 +125,12 @@ class KookBot:
 
         @self.bot.on_startup
         async def bot_start_task(bot: Bot):
-            jsonData = KookApiClient().getMsgList()
+            jsonData = self.kookClient.getMsgList()
             for item in jsonData["data"]["items"]:
                 if item["content"] == "拷打机器人已激活":
-                    KookApiClient().deleteMsg(item["id"])
+                    self.kookClient.deleteMsg(item["id"])
                 elif item["content"] == "拷打机器人已关闭":
-                    KookApiClient().deleteMsg(item["id"])
+                    self.kookClient.deleteMsg(item["id"])
             await self.sendMsg("拷打机器人已激活")
             await SourceServerScraper().query(True, QueryType.SERVER_INFO)
 
@@ -155,9 +158,9 @@ class KookBot:
             await self.updateSbInfoMsg(True)
 
 
-    async def sendMsg(msg: str):
+    async def sendMsg(self, msg: str):
         try:
-            KookApiClient().sendMdMsg(msg)
+            self.kookClient.sendMdMsg(msg)
         except:
             print(traceback.format_exc())
 
@@ -239,9 +242,9 @@ class KookBot:
         except:
             print(traceback.format_exc())
 
-    async def run(self):
-        await self.setupBot()
-        await self.bot.run()
+    def run(self):
+        self.setupBot()
+        self.bot.run()
 
 if __name__ == "__main__":
-    KookBot("7613839263785067").run()
+    KookL4D2Bot("7613839263785067").run()

@@ -1,6 +1,6 @@
 import asyncio
 import json
-from ..steam import SteamNameRequestor
+from .steam_name_requestor import SteamNameRequestor
 from ..common import singleton
 
 class ConfigType:
@@ -8,7 +8,6 @@ class ConfigType:
     PLAYER_INFO = "PLAYER_INFO"
     CHANNEL_ID = "CHANNEL_ID"
     LAST_PLAYER_INFO_MSG_ID = "PLAYER_INFO_MSG"
-    BOT_TOKEN = "BOT_TOKEN"
 
 class JsonConstants:
     class PlayerInfo:
@@ -19,7 +18,6 @@ class JsonConstants:
     playerInfo = "playerInfo"
     ip = "ip"
     playerInfoMsgId = "playerInfoMsgId"
-    botToken = "botToken"
 
 @singleton
 class ConfigManager:
@@ -62,8 +60,6 @@ class ConfigManager:
                     data[JsonConstants.playerInfo].append(new_dict)
             elif type == ConfigType.LAST_PLAYER_INFO_MSG_ID:
                 data[JsonConstants.playerInfoMsgId]=args[0]
-            elif type == ConfigType.BOT_TOKEN:
-                data[JsonConstants.botToken]=args[0]
 
             self._writeJson(data)
 
@@ -85,8 +81,6 @@ class ConfigManager:
                     self._delBySteamId(data[JsonConstants.playerInfo], steamId)
             elif type == ConfigType.LAST_PLAYER_INFO_MSG_ID:
                 data[JsonConstants.playerInfoMsgId]=""
-            elif type == ConfigType.BOT_TOKEN:
-                data[JsonConstants.botToken]=""
 
             self._writeJson(data)
 
@@ -102,9 +96,6 @@ class ConfigManager:
                 return self.channelId
             elif type == ConfigType.LAST_PLAYER_INFO_MSG_ID:
                 return data[JsonConstants.playerInfoMsgId]
-            elif type == ConfigType.BOT_TOKEN:
-                return data[JsonConstants.botToken]
-
 
     def queryGetString(self, type: ConfigType):
         with open(self.configName, "r", encoding="utf-8") as f:

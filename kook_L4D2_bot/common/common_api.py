@@ -1,6 +1,6 @@
 import json
 import requests
-from .decorator import printRes
+from .decorator import cache,printRes
 from collections import defaultdict
 
 class CommonApiClient():
@@ -15,6 +15,7 @@ class CommonApiClient():
         }
     
     @printRes
+    @cache
     def getShortUrl(self, url: str):
         if url not in self.cacheUrl:
             request_url = self.GENERATE_URL + f"?url={url}"
@@ -25,4 +26,10 @@ class CommonApiClient():
         return self.cacheUrl[url]
     
 if __name__ == "__main__":
+    CommonApiClient().getShortUrl("steam://connect/101.81.118.45:27041")
+    CommonApiClient().getShortUrl("steam://connect/101.81.118.45:27041")
+    CommonApiClient().getShortUrl("steam://connect/101.81.118.45:27041")
+    CommonApiClient().getShortUrl("steam://connect/101.81.118.45:27041")
+    CommonApiClient().getShortUrl("steam://connect/101.81.118.45:27041")
+    CommonApiClient().getShortUrl("steam://connect/101.81.118.45:27041")
     CommonApiClient().getShortUrl("steam://connect/101.81.118.45:27041")

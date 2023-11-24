@@ -2,7 +2,7 @@ import socket
 from time import sleep
 import asyncio
 from collections import defaultdict
-from ..data import *
+from .json_data_manager import *
 
 cacheServerInfo = defaultdict(dict)
 
@@ -24,8 +24,7 @@ class QueryType:
     SERVER_INFO = "SERVER_INFO"
 
 class SourceServerScraper:
-    def __init__(self):
-        asyncio.run(ConfigManager().updateAllCurrentName())
+    def init(self):
         self.playerNameList = []
         self.ipList = []
         self.ipList.extend(ConfigManager().query(ConfigType.IP)) 
@@ -34,6 +33,8 @@ class SourceServerScraper:
 
     async def query(self, isQueryByAutoRun, queryType: QueryType):
         res = defaultdict(dict)
+        await ConfigManager().updateAllCurrentName()
+        self.init()
 
         async def challengeCallback(responeData: bytes, targetAddress: str, queryType: QueryType):
             challenge = responeData[5:9]

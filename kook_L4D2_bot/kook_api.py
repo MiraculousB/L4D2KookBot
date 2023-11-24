@@ -1,8 +1,10 @@
 import requests
 import json
-from .common import printRes
+from .common import printRes, singleton
 from .data import ConfigManager,ConfigType
 
+
+@singleton
 class KookApiClient:
     BASE_URL = "https://www.kookapp.cn"
     DELETE_MSG_URL = BASE_URL + "/api/v3/message/delete"
@@ -10,10 +12,10 @@ class KookApiClient:
     GET_MSG_LIST_URL = BASE_URL + "/api/v3/message/list"
     SEND_MSG_URL = BASE_URL + "/api/v3/message/create"
 
-    def __init__(self):
+    def __init__(self, botToken):
         self.headers = {
             "User-Agent": "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/91.0.4472.124 Safari/537.36",
-            "Authorization": "Bot " + ConfigManager().query(ConfigType.BOT_TOKEN),
+            "Authorization": "Bot " + botToken,
             "Content-type": "application/json",
         }
 
@@ -59,7 +61,6 @@ class KookApiClient:
         jsonData = json.loads(response.text)
 
         return jsonData
-
 
 class KookMessageUtil:
     def updateServerPlayerMsg(self,content: str):
