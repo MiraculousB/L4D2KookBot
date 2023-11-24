@@ -1,6 +1,5 @@
 import requests
 from bs4 import BeautifulSoup
-import httpx
 
 class SteamNameRequestor:
     def __init__(self, steamId):
@@ -15,11 +14,11 @@ class SteamNameRequestor:
             "steamId", self.steamId
         )
 
-    async def getNameBySteamIdAsync(self):
+    async def getNameBySteamIdAsync(self, loop):
         try:
-            async with httpx.AsyncClient() as client:
-                response = await client.get(self.url)
-                return self.getNameByHtmlText(response.text)
+            response = await loop.run_in_executor(None, requests.get, self.url)
+            html_content = response.text
+            return self.getNameByHtmlText(html_content)
         except Exception as e:
             print("获取", self.url, "发生异常", e)
             return ""
@@ -43,7 +42,7 @@ class SteamNameRequestor:
             )
             if actual_persona_name:
                 persona_name = actual_persona_name.text
-                #print(f"提取到的 persona name 为: {persona_name}")
+                print(f"提取到的 persona name 为: {persona_name}")
             else:
                 print("未找到 actual_persona_name 元素")
         else:

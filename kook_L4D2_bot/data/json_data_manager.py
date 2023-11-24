@@ -3,6 +3,7 @@ import json
 from .steam_name_requestor import SteamNameRequestor
 from ..common import singleton
 
+
 class ConfigType:
     IP = "IP"
     PLAYER_INFO = "PLAYER_INFO"
@@ -26,9 +27,8 @@ class ConfigManager:
 
     @property
     def configName(self) -> str:
-        return f".\{self.channelId}.json"
+        return f"{self.channelId}.json"
 
-    
     def updateOrAdd(self, type: ConfigType, *args):
         """
         TYPE为ip时，提供ip
@@ -121,7 +121,10 @@ class ConfigManager:
                 steam_id = player_info[JsonConstants.PlayerInfo.STEAM_ID]
                 steamIds.append(steam_id)
 
-        tasks = [SteamNameRequestor(steamId).getNameBySteamIdAsync() for steamId in steamIds]
+        loop = asyncio.get_running_loop()
+            
+        tasks = [loop.create_task(SteamNameRequestor(steamId).getNameBySteamIdAsync(loop)) for steamId in steamIds]
+
         currentNames = await asyncio.gather(*tasks)
 
         for i, currentName in enumerate(currentNames):
@@ -177,4 +180,4 @@ class ConfigManager:
         return string in data
 
 if __name__ == "__main__":
-    pass
+    asyncio.run(ConfigManager("7613839263785067").updateAllCurrentName())
