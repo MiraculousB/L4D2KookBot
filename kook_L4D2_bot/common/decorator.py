@@ -26,6 +26,9 @@ def cache(func):
         result = func(*args)
         if args not in cache and result is not None:
             cache[args] = result
-        return cache[args]
+        if args in cache:
+            return cache[args]
+        else:
+            return None
     
     return wrapper
