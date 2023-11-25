@@ -49,7 +49,7 @@ class ConfigManager:
                 isPlayerExsit = self._isContainSteamId(data[JsonConstants.playerInfo], steamId)
 
                 if isPlayerExsit:
-                    self._updateInfoBySteamId(data[JsonConstants.playerInfo], steamId, tag, currentName)
+                    self._updateInfoBySteamId(data, steamId, tag, currentName)
                 else:
                     
                     new_dict = {
@@ -125,11 +125,14 @@ class ConfigManager:
             
         tasks = [loop.create_task(SteamNameRequestor(steamId).getNameBySteamIdAsync(loop)) for steamId in steamIds]
 
-        currentNames = await asyncio.gather(*tasks)
+        tupleList = await asyncio.gather(*tasks)
 
-        for i, currentName in enumerate(currentNames):
-            if currentName != "":
-                data[JsonConstants.playerInfo][i][JsonConstants.PlayerInfo.CURRENT_NAME] = currentName
+        for i in tupleList:
+            steamId = i[0]
+            currentName = i[1]
+            print(f"steamId={steamId},currentName={currentName}")
+            if i[1] != "":
+                self._updateInfoBySteamId(data, steamId=steamId, currentName=currentName)
 
         self._writeJson(data)
 
@@ -139,15 +142,32 @@ class ConfigManager:
             for dict in data[JsonConstants.playerInfo]:
                 if dict[JsonConstants.PlayerInfo.CURRENT_NAME] == currentName:
                     return dict[JsonConstants.PlayerInfo.TAG]
-
-    def updateCurrentName(self, steamId: str):
+                
+    def getSteamIdByCurrentName(self, currentName: str):
         with open(self.configName, "r", encoding="utf-8") as f:
             data = json.load(f)
             for dict in data[JsonConstants.playerInfo]:
-                if dict[JsonConstants.PlayerInfo.STEAM_ID] == steamId:
-                    currentName = SteamNameRequestor(dict[JsonConstants.PlayerInfo.STEAM_ID]).getNameBySteamId()
-                    dict[JsonConstants.PlayerInfo.CURRENT_NAME] = currentName
-            self._writeJson(data)
+                if dict[JsonConstants.PlayerInfo.CURRENT_NAME] == currentName:
+                    return dict[JsonConstants.PlayerInfo.STEAM_ID]
+
+    async def updateCurrentName(self, steamIds: list):
+        with open(self.configName, "r", encoding="utf-8") as f:
+            data = json.load(f)
+
+        loop = asyncio.get_running_loop()
+            
+        tasks = [loop.create_task(SteamNameRequestor(steamId).getNameBySteamIdAsync(loop)) for steamId in steamIds]
+
+        tupleList = await asyncio.gather(*tasks)
+
+        for i in tupleList:
+            steamId = i[0]
+            currentName = i[1]
+            print(f"steamId={steamId},currentName={currentName}")
+            if i[1] != "":
+                self._updateInfoBySteamId(data, steamId=steamId, currentName=currentName)
+
+        self._writeJson(data)
 
     def _writeJson(self, data):
         #print("即将写入：" + str(data))
@@ -169,11 +189,14 @@ class ConfigManager:
                 data.remove(my_dict)
 
 
-    def _updateInfoBySteamId(self, data: list, steamId: str, tag: str,currentName: str):
-        for my_dict in data:
-            if my_dict[JsonConstants.PlayerInfo.STEAM_ID] == steamId:
-                my_dict[JsonConstants.PlayerInfo.TAG] = tag
-                my_dict[JsonConstants.PlayerInfo.CURRENT_NAME] = currentName
+    def _updateInfoBySteamId(self, data: dict, steamId: str, tag: str = None,currentName: str = None):
+        playInfoList = data[JsonConstants.playerInfo]
+        for playerInfoDict in playInfoList:
+            if playerInfoDict[JsonConstants.PlayerInfo.STEAM_ID] == steamId:
+                if tag is not None:
+                    playerInfoDict[JsonConstants.PlayerInfo.TAG] = tag
+                if currentName is not None:
+                    playerInfoDict[JsonConstants.PlayerInfo.CURRENT_NAME] = currentName
 
 
     def _isListContainStr(self, data: list, string: str):

@@ -3,8 +3,10 @@ from time import sleep
 import asyncio
 from collections import defaultdict
 from .json_data_manager import *
+import time
 
 cacheServerInfo = defaultdict(dict)
+recentlyActiveSteamId = defaultdict(dict)
 
 class ServerInfoConstants:
     serverPlayerList = "serverPlayerList"
@@ -33,7 +35,7 @@ class SourceServerScraper:
 
     async def query(self, isQueryByAutoRun, queryType: QueryType):
         res = defaultdict(dict)
-        await ConfigManager().updateAllCurrentName()
+        await self.updateRecentlyActivePlayerNames()
         self.init()
 
         async def challengeCallback(responeData: bytes, targetAddress: str, queryType: QueryType):
@@ -51,10 +53,11 @@ class SourceServerScraper:
                 if len(serverPlayerList) != 0:
                     res[targetAddress][ServerInfoConstants.serverPlayerList] = serverPlayerList
                 if len(sbList) != 0:
-                    tagList = []
+                    resList = []
                     for i in sbList:
-                        tagList.append(ConfigManager().getTagByCurrentName(i)+":"+i)
-                    res[targetAddress][ServerInfoConstants.sbList] = tagList
+                        resList.append(ConfigManager().getTagByCurrentName(i)+":"+i)
+                        recentlyActiveSteamId[ConfigManager().getSteamIdByCurrentName(i)] = time.time()
+                    res[targetAddress][ServerInfoConstants.sbList] = resList
             elif queryType == QueryType.SERVER_INFO:
                 serverName,mapName = self.praseServerInfo(responeData)
                 cacheServerInfo[targetAddress][ServerInfoConstants.mapName] = mapName
@@ -150,6 +153,12 @@ class SourceServerScraper:
         mapName = data[mapNameStart: mapNameEnd].decode("utf-8", errors="replace")
 
         return serverName,mapName
+    
+    async def updateRecentlyActivePlayerNames(self):
+        one_hour_ago = time.time() - 3600
+        activeSteamIds = {steam_id for steam_id, timestamp in recentlyActiveSteamId.items() if timestamp >= one_hour_ago}
+        print("最近活跃steamId：",str(activeSteamIds))
+        await ConfigManager().updateCurrentName(activeSteamIds)
 
 if __name__ == "__main__":
     pass

@@ -23,8 +23,9 @@ def cache(func):
     
     @wraps(func)
     def wrapper(*args):
-        if args not in cache:
-            cache[args] = func(*args)
+        result = func(*args)
+        if args not in cache and result is not None:
+            cache[args] = result
         return cache[args]
     
     return wrapper

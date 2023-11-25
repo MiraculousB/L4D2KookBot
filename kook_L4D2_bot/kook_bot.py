@@ -132,6 +132,7 @@ class KookL4D2Bot:
                 elif item["content"] == "拷打机器人已关闭":
                     self.kookClient.deleteMsg(item["id"])
             await self.sendMsg("拷打机器人已激活")
+            await ConfigManager().updateAllCurrentName()
             await SourceServerScraper().query(True, QueryType.SERVER_INFO)
 
         @self.bot.on_shutdown
@@ -154,8 +155,12 @@ class KookL4D2Bot:
 
 
         @self.bot.task.add_interval(minutes=1)
-        async def task_interval_def():
+        async def task_updateSbInfoMsg():
             await self.updateSbInfoMsg(True)
+
+        @self.bot.task.add_interval(minutes=30)
+        async def task_interval_def():
+            await ConfigManager().updateAllCurrentName()
 
 
     async def sendMsg(self, msg: str):
@@ -179,7 +184,10 @@ class KookL4D2Bot:
                     redirectUrl = self.commonClient.getShortUrl(
                         "steam://connect/" + ip
                     )
-                    newMsg += f"{str(count)}、{serverInfoDict[ip][ServerInfoConstants.serverName]}\n     IP： [{ip}(点击加入服务器)]({redirectUrl}) , 服务器人数**{len(value[ServerInfoConstants.serverPlayerList])}**， 存在龙鸣：{MD_InLineCodeFormatList(value[ServerInfoConstants.sbList])}\n"
+                    if redirectUrl is None :
+                        newMsg += f"{str(count)}、{serverInfoDict[ip][ServerInfoConstants.serverName]}\n     IP： {ip} , 服务器人数**{len(value[ServerInfoConstants.serverPlayerList])}**， 存在龙鸣：{MD_InLineCodeFormatList(value[ServerInfoConstants.sbList])}\n"
+                    else:
+                        newMsg += f"{str(count)}、{serverInfoDict[ip][ServerInfoConstants.serverName]}\n     IP： [{ip}(点击加入服务器)]({redirectUrl}) , 服务器人数**{len(value[ServerInfoConstants.serverPlayerList])}**， 存在龙鸣：{MD_InLineCodeFormatList(value[ServerInfoConstants.sbList])}\n"
                     # newMsg += f"{str(count)}、IP： [{ip}(点击加入服务器)]({redirectUrl}) , 服务器人数**{len(value[ServerInfoConstants.serverPlayerList])}**， 存在龙鸣：{MarkDownList(value[ServerInfoConstants.sbList])}\n人员{value[ServerInfoConstants.serverPlayerList]}\n"
                     # newMsg += f"查询到{value[ServerInfoConstants.sbList]}位于{key}, 服务器人数{len(value[ServerInfoConstants.serverPlayerList])}, 人员{value[ServerInfoConstants.serverPlayerList]}\n"
 
@@ -203,7 +211,10 @@ class KookL4D2Bot:
                     redirectUrl = self.commonClient.getShortUrl(
                         "steam://connect/" + ip
                     )
-                    newMsg += f"{str(count)}、{serverInfoDict[ip][ServerInfoConstants.serverName]}\n     IP：[{ip}]({redirectUrl}), 服务器人数{len(playerInfoDict[ServerInfoConstants.serverPlayerList])}\n"
+                    if redirectUrl is not None:
+                        newMsg += f"{str(count)}、{serverInfoDict[ip][ServerInfoConstants.serverName]}\n     IP：[{ip}]({redirectUrl}), 服务器人数{len(playerInfoDict[ServerInfoConstants.serverPlayerList])}\n"
+                    else:
+                        newMsg += f"{str(count)}、{serverInfoDict[ip][ServerInfoConstants.serverName]}\n     IP：{ip}, 服务器人数{len(playerInfoDict[ServerInfoConstants.serverPlayerList])}\n"
 
             await self.sendMsg(newMsg)
         except:
@@ -220,7 +231,10 @@ class KookL4D2Bot:
                     redirectUrl = self.commonClient.getShortUrl(
                         "steam://connect/" + ip
                     )
-                    newMsg += f"{str(count)}、IP：[{ip}]({redirectUrl}), 服务器人数{len(serverInfoDict[ServerInfoConstants.serverPlayerList])}\n"
+                    if redirectUrl is not None:
+                        newMsg += f"{str(count)}、IP：[{ip}]({redirectUrl}), 服务器人数{len(serverInfoDict[ServerInfoConstants.serverPlayerList])}\n"
+                    else:
+                        newMsg += f"{str(count)}、IP：{ip}, 服务器人数{len(serverInfoDict[ServerInfoConstants.serverPlayerList])}\n"
 
             await self.sendMsg(newMsg)
         except:

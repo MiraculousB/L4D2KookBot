@@ -18,10 +18,10 @@ class SteamNameRequestor:
         try:
             response = await loop.run_in_executor(None, requests.get, self.url)
             html_content = response.text
-            return self.getNameByHtmlText(html_content)
+            return self.steamId, self.getNameByHtmlText(html_content)
         except Exception as e:
             print("获取", self.url, "发生异常", e)
-            return ""
+            return "", ""
 
     def getNameBySteamId(self):
         response = requests.get(self.url, headers=self.headers)
