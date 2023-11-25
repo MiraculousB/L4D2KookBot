@@ -53,7 +53,7 @@ class SourceServerScraper:
                 if len(sbList) != 0:
                     tagList = []
                     for i in sbList:
-                        tagList.append(ConfigManager().getTagByCurrentName(i))
+                        tagList.append(ConfigManager().getTagByCurrentName(i)+":"+i)
                     res[targetAddress][ServerInfoConstants.sbList] = tagList
             elif queryType == QueryType.SERVER_INFO:
                 serverName,mapName = self.praseServerInfo(responeData)
