@@ -34,7 +34,7 @@ class KookL4D2Bot:
         self.commonClient = CommonApiClient()
 
     def setupBot(self):
-        @self.bot.command(name="添加更新龙鸣")
+        @self.bot.command(name="添加玩家")
         async def addOrUpdateSB(msg: Message, steamId: str, tag: str):
             try:
                 parts = steamId.split(":")
@@ -48,7 +48,7 @@ class KookL4D2Bot:
                 print(traceback.format_exc())
 
 
-        @self.bot.command(name="删除龙鸣")
+        @self.bot.command(name="删除玩家")
         async def deleteSB(msg: Message, steamId: str):
             try:
                 self.configManager.delete(ConfigType.PLAYER_INFO, steamId)
@@ -85,14 +85,14 @@ class KookL4D2Bot:
         async def help(msg: Message):
             try:
                 await msg.reply(
-                    "Steam_ID可通过在游戏中时，控制台输入status查询\n\n/添加更新龙鸣 <steamId/steamId64> <称呼>\n/删除龙鸣 <steamId>\n/添加IP <ipAddress>\n/删除IP <ipAddress>"
+                    "Steam_ID可通过在游戏中时，控制台输入status查询\n\n/添加玩家 <steamId/steamId64> <称呼>\n/删除玩家 <steamId>\n/添加IP <ipAddress>\n/删除IP <ipAddress>"
                 )
 
                 cm = CardMessage()
                 helpMessage = Card(
                     Module.ActionGroup(
                         Element.Button(
-                            "查询龙鸣名单",
+                            "查询玩家名单",
                             value=ButtonEventType.QUERY_PLAYER,
                             click=Types.Click.RETURN_VAL,
                             theme=Types.Theme.INFO,
@@ -104,7 +104,7 @@ class KookL4D2Bot:
                             theme=Types.Theme.INFO,
                         ),
                         Element.Button(
-                            "更新龙鸣当前状态",
+                            "更新玩家当前状态",
                             value=ButtonEventType.UPDATE_SERVER_ENEMY_STATUS,
                             click=Types.Click.RETURN_VAL,
                             theme=Types.Theme.INFO,
@@ -127,17 +127,17 @@ class KookL4D2Bot:
         async def bot_start_task(bot: Bot):
             jsonData = self.kookClient.getMsgList()
             for item in jsonData["data"]["items"]:
-                if item["content"] == "拷打机器人已激活":
+                if item["content"] == "对抗小助手已激活":
                     self.kookClient.deleteMsg(item["id"])
-                elif item["content"] == "拷打机器人已关闭":
+                elif item["content"] == "对抗小助手已关闭":
                     self.kookClient.deleteMsg(item["id"])
-            await self.sendMsg("拷打机器人已激活")
+            await self.sendMsg("对抗小助手已激活")
             await ConfigManager().updateAllCurrentName()
             await SourceServerScraper().query(True, QueryType.SERVER_INFO)
 
         @self.bot.on_shutdown
         async def test_shutdown_task(b: Bot):
-            await self.sendMsg("拷打机器人已关闭")
+            await self.sendMsg("对抗小助手已关闭")
 
 
         @self.bot.on_event(EventTypes.MESSAGE_BTN_CLICK)
@@ -185,14 +185,14 @@ class KookL4D2Bot:
                         "steam://connect/" + ip
                     )
                     if redirectUrl is None :
-                        newMsg += f"{str(count)}、{serverInfoDict[ip][ServerInfoConstants.serverName]}\n     IP： {ip} , 服务器人数**{len(value[ServerInfoConstants.serverPlayerList])}**， 存在龙鸣：{MD_InLineCodeFormatList(value[ServerInfoConstants.sbList])}\n"
+                        newMsg += f"{str(count)}、{serverInfoDict[ip][ServerInfoConstants.serverName]}\n     IP： {ip} , 服务器人数**{len(value[ServerInfoConstants.serverPlayerList])}**， 存在玩家：{MD_InLineCodeFormatList(value[ServerInfoConstants.sbList])}\n"
                     else:
-                        newMsg += f"{str(count)}、{serverInfoDict[ip][ServerInfoConstants.serverName]}\n     IP： [{ip}(点击加入服务器)]({redirectUrl}) , 服务器人数**{len(value[ServerInfoConstants.serverPlayerList])}**， 存在龙鸣：{MD_InLineCodeFormatList(value[ServerInfoConstants.sbList])}\n"
-                    # newMsg += f"{str(count)}、IP： [{ip}(点击加入服务器)]({redirectUrl}) , 服务器人数**{len(value[ServerInfoConstants.serverPlayerList])}**， 存在龙鸣：{MarkDownList(value[ServerInfoConstants.sbList])}\n人员{value[ServerInfoConstants.serverPlayerList]}\n"
+                        newMsg += f"{str(count)}、{serverInfoDict[ip][ServerInfoConstants.serverName]}\n     IP： [{ip}(点击加入服务器)]({redirectUrl}) , 服务器人数**{len(value[ServerInfoConstants.serverPlayerList])}**， 存在玩家：{MD_InLineCodeFormatList(value[ServerInfoConstants.sbList])}\n"
+                    # newMsg += f"{str(count)}、IP： [{ip}(点击加入服务器)]({redirectUrl}) , 服务器人数**{len(value[ServerInfoConstants.serverPlayerList])}**， 存在玩家：{MarkDownList(value[ServerInfoConstants.sbList])}\n人员{value[ServerInfoConstants.serverPlayerList]}\n"
                     # newMsg += f"查询到{value[ServerInfoConstants.sbList]}位于{key}, 服务器人数{len(value[ServerInfoConstants.serverPlayerList])}, 人员{value[ServerInfoConstants.serverPlayerList]}\n"
 
             if flag == 0:
-                newMsg += "没有查询到龙鸣\n"
+                newMsg += "没有查询到玩家\n"
             newMsg += "---\n"
             KookMessageUtil().updateServerPlayerMsg(newMsg)
         except:
