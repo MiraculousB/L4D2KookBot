@@ -75,8 +75,7 @@ class SourceServerScraper:
         task_list = []
 
         for ip in self.ipList:
-            if isQueryByAutoRun:
-                sleep(0.1)
+            sleep(0.2)
             if queryType==QueryType.SERVER_INFO and ip not in cacheServerInfo:
                 print("正在搜索：", ip)
                 # 添加任务到任务列表
