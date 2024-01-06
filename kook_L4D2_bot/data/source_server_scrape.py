@@ -35,7 +35,6 @@ class SourceServerScraper:
 
     async def query(self, isQueryByAutoRun, queryType: QueryType):
         res = defaultdict(dict)
-        await self.updateRecentlyActivePlayerNames()
         self.init()
 
         async def challengeCallback(responeData: bytes, targetAddress: str, queryType: QueryType):
@@ -68,6 +67,7 @@ class SourceServerScraper:
         if queryType == QueryType.SERVER_INFO:
             hex_string = SourceServerConstants.server_info_request
         elif queryType == QueryType.PLAYER_INFO:
+            await self.updateRecentlyActivePlayerNames()
             hex_string = SourceServerConstants.player_info_request
         
         request_data = bytes.fromhex(hex_string)
