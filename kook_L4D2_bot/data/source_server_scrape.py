@@ -75,14 +75,15 @@ class SourceServerScraper:
         task_list = []
 
         for ip in self.ipList:
-            sleep(0.2)
             if queryType==QueryType.SERVER_INFO and ip not in cacheServerInfo:
+                sleep(0.2)
                 print("正在搜索：", ip)
                 # 添加任务到任务列表
                 task_list.append(
                     self.send_with_retry(request_data, ip, queryType, callback=challengeCallback)
                 )
             elif queryType==QueryType.PLAYER_INFO:
+                sleep(0.2)
                 print("正在搜索：", ip)
                 # 添加任务到任务列表
                 task_list.append(
