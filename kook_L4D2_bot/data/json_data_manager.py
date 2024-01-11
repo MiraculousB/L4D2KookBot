@@ -156,6 +156,11 @@ class ConfigManager:
     async def updateIpList(self):
         tagList = self.query(ConfigType.IP_TAG)
         serverList = await get_l4d2_servers_list(tagList)
+
+        if len(serverList) == 0:
+            print("找不到服务器IP，可能是代理出错")
+            return
+
         remoteIpList = []
         
         for i in serverList:
