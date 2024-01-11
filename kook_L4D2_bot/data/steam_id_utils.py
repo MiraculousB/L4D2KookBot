@@ -12,3 +12,6 @@ def convert_64bit(steam_id):
         return str(steam_id_64bit - 1)
     else:
         return None
+
+if __name__ == '__main__':
+    print(convert_64bit('STEAM_1167483'))

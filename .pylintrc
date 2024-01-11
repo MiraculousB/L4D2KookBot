@@ -1,0 +1,2 @@
+[MASTER]
+disable = missing-module-docstring, missing-class-docstring, invalid-name, line-too-long, missing-function-docstring, trailing-whitespace

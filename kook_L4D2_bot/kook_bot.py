@@ -133,6 +133,7 @@ class KookL4D2Bot:
                     self.kookClient.deleteMsg(item["id"])
             await self.sendMsg("对抗小助手已激活")
             await ConfigManager().updateAllCurrentName()
+            await ConfigManager().updateIpList()
             await SourceServerScraper().query(True, QueryType.SERVER_INFO)
 
         @self.bot.on_shutdown
@@ -159,8 +160,12 @@ class KookL4D2Bot:
             await self.updateSbInfoMsg(True)
 
         @self.bot.task.add_interval(minutes=30)
-        async def task_interval_def():
+        async def task_update_player_name():
             await ConfigManager().updateAllCurrentName()
+
+        @self.bot.task.add_interval(minutes=30)
+        async def task_update_servers_ip():
+            await ConfigManager().updateIpList()
 
 
     async def sendMsg(self, msg: str):

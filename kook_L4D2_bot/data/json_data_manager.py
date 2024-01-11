@@ -1,10 +1,11 @@
 import asyncio
-import json
 from .steam_name_requestor import SteamNameRequestor
 from ..common import singleton
-
+from ..common import JsonReader
+from .source_server_scanner import get_l4d2_servers_list
 
 class ConfigType:
+    IP_TAG = "IP_TAG"
     IP = "IP"
     PLAYER_INFO = "PLAYER_INFO"
     CHANNEL_ID = "CHANNEL_ID"
@@ -19,6 +20,9 @@ class JsonConstants:
     playerInfo = "playerInfo"
     ip = "ip"
     playerInfoMsgId = "playerInfoMsgId"
+    ipTag = "ipTag"
+
+notFoundIpDict = {}
 
 @singleton
 class ConfigManager:
@@ -29,19 +33,18 @@ class ConfigManager:
     def configName(self) -> str:
         return f"{self.channelId}.json"
 
-    def updateOrAdd(self, type: ConfigType, *args):
+    def updateOrAdd(self, ttype: ConfigType, *args):
         """
         TYPE为ip时，提供ip
         TYPE为playerInfo时，提供steamId,tag
         """
-        with open(self.configName, "r", encoding="utf-8") as f:
-            data = json.load(f)
-            if type == ConfigType.IP: #list
+        with JsonReader(self.configName) as data:
+            if ttype == ConfigType.IP: #list
                 ipAddress = args[0]
                 if not self._isListContainStr(data[JsonConstants.ip], ipAddress):
                     data[JsonConstants.ip].append(ipAddress)
 
-            elif type == ConfigType.PLAYER_INFO:
+            elif ttype == ConfigType.PLAYER_INFO:
                 steamId = args[0]
                 tag = args[1]
                 currentName = SteamNameRequestor(steamId).getNameBySteamId()
@@ -51,78 +54,81 @@ class ConfigManager:
                 if isPlayerExsit:
                     self._updateInfoBySteamId(data, steamId, tag, currentName)
                 else:
-                    
                     new_dict = {
                         JsonConstants.PlayerInfo.STEAM_ID: steamId,
                         JsonConstants.PlayerInfo.CURRENT_NAME: currentName,
                         JsonConstants.PlayerInfo.TAG: tag,
                     }
                     data[JsonConstants.playerInfo].append(new_dict)
-            elif type == ConfigType.LAST_PLAYER_INFO_MSG_ID:
+            elif ttype == ConfigType.LAST_PLAYER_INFO_MSG_ID:
                 data[JsonConstants.playerInfoMsgId]=args[0]
 
-            self._writeJson(data)
-
-
-    def delete(self, type: ConfigType, *args):
-        with open(self.configName, "r", encoding="utf-8") as f:
-            data = json.load(f)
-            if type == ConfigType.IP:
+    def delete(self, ttype: ConfigType, *args):
+        with JsonReader(self.configName) as data:
+            if ttype == ConfigType.IP:
                 ipAddress = args[0]
                 if self._isListContainStr(data[JsonConstants.ip], ipAddress):
                     data[JsonConstants.ip].remove(ipAddress)
 
-            elif type == ConfigType.PLAYER_INFO:
+            elif ttype == ConfigType.PLAYER_INFO:
                 steamId = args[0]
 
                 isExsit = self._isContainSteamId(data[JsonConstants.playerInfo], steamId)
 
                 if isExsit:
                     self._delBySteamId(data[JsonConstants.playerInfo], steamId)
-            elif type == ConfigType.LAST_PLAYER_INFO_MSG_ID:
+            elif ttype == ConfigType.LAST_PLAYER_INFO_MSG_ID:
                 data[JsonConstants.playerInfoMsgId]=""
 
-            self._writeJson(data)
-
-
-    def query(self, type: ConfigType):
-        with open(self.configName, "r", encoding="utf-8") as f:
-            data = json.load(f)
-            if type == ConfigType.IP:
+    def query(self, ttype: ConfigType):
+        with JsonReader(self.configName) as data:
+            if ttype == ConfigType.IP:
                 return data[JsonConstants.ip]
-            elif type == ConfigType.PLAYER_INFO:
+            elif ttype == ConfigType.PLAYER_INFO:
                 return data[JsonConstants.playerInfo]
-            elif type == ConfigType.CHANNEL_ID:
+            elif ttype == ConfigType.CHANNEL_ID:
                 return self.channelId
-            elif type == ConfigType.LAST_PLAYER_INFO_MSG_ID:
+            elif ttype == ConfigType.LAST_PLAYER_INFO_MSG_ID:
                 return data[JsonConstants.playerInfoMsgId]
+            elif ttype == ConfigType.IP_TAG:
+                return data[JsonConstants.ipTag]
 
-    def queryGetString(self, type: ConfigType):
-        with open(self.configName, "r", encoding="utf-8") as f:
-            data = json.load(f)
+    def queryGetString(self, ttype: ConfigType):
+        with JsonReader(self.configName) as data:
             res = ""
-            if type == ConfigType.IP:
+            if ttype == ConfigType.IP:
                 for i in data[JsonConstants.ip]:
                     res += i + "\n"
                 return res
-            elif type == ConfigType.PLAYER_INFO:
-                for dict in data[JsonConstants.playerInfo]:
-                    steamId = dict[JsonConstants.PlayerInfo.STEAM_ID]
-                    currnetName = dict[JsonConstants.PlayerInfo.CURRENT_NAME]
-                    tag = dict[JsonConstants.PlayerInfo.TAG]
+            elif ttype == ConfigType.PLAYER_INFO:
+                for ddict in data[JsonConstants.playerInfo]:
+                    steamId = ddict[JsonConstants.PlayerInfo.STEAM_ID]
+                    currnetName = ddict[JsonConstants.PlayerInfo.CURRENT_NAME]
+                    tag = ddict[JsonConstants.PlayerInfo.TAG]
                     res += tag + " 当前名字：" + currnetName + " steamID：" + steamId + "\n"
                 return res
 
+    def getTagByCurrentName(self, currentName: str):
+        with JsonReader(self.configName) as data:
+            for ddict in data[JsonConstants.playerInfo]:
+                if ddict[JsonConstants.PlayerInfo.CURRENT_NAME] == currentName:
+                    return ddict[JsonConstants.PlayerInfo.TAG]
+
+    def getSteamIdByCurrentName(self, currentName: str):
+        with JsonReader(self.configName) as data:
+            for ddict in data[JsonConstants.playerInfo]:
+                if ddict[JsonConstants.PlayerInfo.CURRENT_NAME] == currentName:
+                    return ddict[JsonConstants.PlayerInfo.STEAM_ID]
+
     async def updateAllCurrentName(self):
         steamIds = []
-        with open(self.configName, "r", encoding="utf-8") as f:
-            data = json.load(f)
+        with JsonReader(self.configName) as data:
             for player_info in data[JsonConstants.playerInfo]:
                 steam_id = player_info[JsonConstants.PlayerInfo.STEAM_ID]
                 steamIds.append(steam_id)
 
         loop = asyncio.get_running_loop()
-            
+
         tasks = [loop.create_task(SteamNameRequestor(steamId).getNameBySteamIdAsync(loop)) for steamId in steamIds]
 
         tupleList = await asyncio.gather(*tasks)
@@ -133,47 +139,48 @@ class ConfigManager:
             print(f"steamId={steamId},currentName={currentName}")
             if i[1] != "":
                 self._updateInfoBySteamId(data, steamId=steamId, currentName=currentName)
-
-        self._writeJson(data)
-
-    def getTagByCurrentName(self, currentName: str):
-        with open(self.configName, "r", encoding="utf-8") as f:
-            data = json.load(f)
-            for dict in data[JsonConstants.playerInfo]:
-                if dict[JsonConstants.PlayerInfo.CURRENT_NAME] == currentName:
-                    return dict[JsonConstants.PlayerInfo.TAG]
-                
-    def getSteamIdByCurrentName(self, currentName: str):
-        with open(self.configName, "r", encoding="utf-8") as f:
-            data = json.load(f)
-            for dict in data[JsonConstants.playerInfo]:
-                if dict[JsonConstants.PlayerInfo.CURRENT_NAME] == currentName:
-                    return dict[JsonConstants.PlayerInfo.STEAM_ID]
 
     async def updateCurrentName(self, steamIds: list):
-        with open(self.configName, "r", encoding="utf-8") as f:
-            data = json.load(f)
+        with JsonReader(self.configName) as data:
+            loop = asyncio.get_running_loop()   
+            tasks = [loop.create_task(SteamNameRequestor(steamId).getNameBySteamIdAsync(loop)) for steamId in steamIds]
+            tupleList = await asyncio.gather(*tasks)
 
-        loop = asyncio.get_running_loop()
-            
-        tasks = [loop.create_task(SteamNameRequestor(steamId).getNameBySteamIdAsync(loop)) for steamId in steamIds]
+            for i in tupleList:
+                steamId = i[0]
+                currentName = i[1]
+                print(f"steamId={steamId},currentName={currentName}")
+                if i[1] != "":
+                    self._updateInfoBySteamId(data, steamId=steamId, currentName=currentName)
 
-        tupleList = await asyncio.gather(*tasks)
+    async def updateIpList(self):
+        tagList = self.query(ConfigType.IP_TAG)
+        serverList = await get_l4d2_servers_list(tagList)
+        remoteIpList = []
+        
+        for i in serverList:
+            remoteIpList.append(i[JsonConstants.ip])
 
-        for i in tupleList:
-            steamId = i[0]
-            currentName = i[1]
-            print(f"steamId={steamId},currentName={currentName}")
-            if i[1] != "":
-                self._updateInfoBySteamId(data, steamId=steamId, currentName=currentName)
+        with JsonReader(self.configName) as data:
+            repoIpList = data[JsonConstants.ip]
 
-        self._writeJson(data)
+            for ip in remoteIpList:
+                if ip not in repoIpList:
+                    data[JsonConstants.ip].append(ip)
 
-    def _writeJson(self, data):
-        #print("即将写入：" + str(data))
-        with open(self.configName, "w", encoding="utf-8") as f:
-            json.dump(data, f, ensure_ascii=False, indent=4)
-
+            for ip in repoIpList:
+                if ip not in remoteIpList:
+                    if ip not in notFoundIpDict:
+                        notFoundIpDict[ip] = 1
+                    else:
+                        notFoundIpDict[ip] += 1
+                    print(f"查询到{ip}没有在本地库中，已记录{notFoundIpDict[ip]}次")
+                    
+                    if notFoundIpDict[ip] >=5:
+                        data['ip'].remove(ip)
+                        print(f"记录到{ip}未找到超过5次，从本地数据中删除")
+                else:
+                    notFoundIpDict[ip] = 0
 
     def _isContainSteamId(self, data: list, steamId: str):
         flag = 0
@@ -182,14 +189,12 @@ class ConfigManager:
                 flag = 1
         return flag
 
-
     def _delBySteamId(self, data: list, steamId: str):
         for my_dict in data:
             if my_dict[JsonConstants.PlayerInfo.STEAM_ID] == steamId:
                 data.remove(my_dict)
 
-
-    def _updateInfoBySteamId(self, data: dict, steamId: str, tag: str = None,currentName: str = None):
+    def _updateInfoBySteamId(self, data: dict, steamId: str, tag: str = None, currentName: str = None):
         playInfoList = data[JsonConstants.playerInfo]
         for playerInfoDict in playInfoList:
             if playerInfoDict[JsonConstants.PlayerInfo.STEAM_ID] == steamId:

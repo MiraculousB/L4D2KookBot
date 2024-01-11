@@ -1,0 +1,30 @@
+import copy
+import json
+
+class JsonReader():
+    """
+    用于Json文件读写自动保存
+    """
+    def __init__(self, file_name):
+        self.file_name = file_name
+        self.variable_data = None
+        self.origin_data = None
+
+    def __enter__(self):
+        with open(self.file_name, 'r', encoding="utf-8") as file:
+            json_data = json.load(file)
+            self.variable_data = json_data
+            self.origin_data = copy.deepcopy(json_data)
+        return self.variable_data
+
+    def __exit__(self, exc_type, exc_value, traceback):
+        if self.origin_data == self.variable_data:
+            print(f"read {self.file_name}")
+        else:
+            print(f"write {self.file_name}")
+            with open(self.file_name, "w", encoding="utf-8") as f:
+                json.dump(self.variable_data, f, ensure_ascii=False, indent=4)
+
+if __name__ == "__main__":
+    with JsonReader("7613839263785067.json") as data:
+        data['ip'].remove('1.12.57.219:3000')
