@@ -176,12 +176,12 @@ class KookL4D2Bot:
 
     async def updateSbInfoMsg(self, isQueryByAutoRun):
         try:
-            currentTime = datetime.now().strftime("%H:%M:%S")
-            newMsg = f"---\n更新于*{currentTime}*\n"
             flag = 0
             count = 0
             playerInfoDict = await SourceServerScraper().query(isQueryByAutoRun, QueryType.PLAYER_INFO)
             serverInfoDict = await SourceServerScraper().query(False, QueryType.SERVER_INFO)
+            currentTime = datetime.now().strftime("%H:%M:%S")
+            newMsg = f"---\n更新于*{currentTime}*\n"
             for ip, value in playerInfoDict.items():
                 if ServerInfoConstants.sbList in value:
                     flag = 1
