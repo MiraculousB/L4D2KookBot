@@ -137,6 +137,8 @@ class SourceServerScraper:
         for i in self.playerNameList:
             if i in serverPlayerList:
                 resultList.append(i)
+            if "(S)"+i in serverPlayerList:
+                resultList.append(i)
         #print("玩家人数：", playerNum.hex())
         #print("追杀者：",playerNameList)
         #print("服务器人员：",serverPlayerList)
