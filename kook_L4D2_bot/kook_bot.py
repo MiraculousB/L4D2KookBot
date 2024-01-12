@@ -150,14 +150,14 @@ class KookL4D2Bot:
             elif e.body["value"] == ButtonEventType.QUERY_PLAYER:
                 await self.queryPlayers()
             elif e.body["value"] == ButtonEventType.UPDATE_SERVER_ENEMY_STATUS:
-                await self.updateSbInfoMsg(False)
+                await self.updateSbInfoMsg()
             elif e.body["value"] == ButtonEventType.QUERY_SERVER_PLAYERS_INFO:
-                await self.queryServerPlayers(False)
+                await self.queryServerPlayers()
 
 
         @self.bot.task.add_interval(minutes=1)
         async def task_updateSbInfoMsg():
-            await self.updateSbInfoMsg(True)
+            await self.updateSbInfoMsg()
 
         @self.bot.task.add_interval(minutes=30)
         async def task_update_player_name():
@@ -174,7 +174,7 @@ class KookL4D2Bot:
         except:
             print(traceback.format_exc())
 
-    async def updateSbInfoMsg(self, isQueryByAutoRun):
+    async def updateSbInfoMsg(self):
         try:
             flag = 0
             count = 0
@@ -204,7 +204,7 @@ class KookL4D2Bot:
             print(traceback.format_exc())
 
 
-    async def queryServerPlayers(self, isQueryByAutoRun):
+    async def queryServerPlayers(self):
         try:
             newMsg = ""
             count = 0
