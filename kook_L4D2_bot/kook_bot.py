@@ -163,7 +163,7 @@ class KookL4D2Bot:
         async def task_update_player_name():
             await ConfigManager().updateAllCurrentName()
 
-        @self.bot.task.add_interval(minutes=30)
+        @self.bot.task.add_interval(minutes=5)
         async def task_update_servers_ip():
             await ConfigManager().updateIpList()
 
