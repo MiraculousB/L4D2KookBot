@@ -167,6 +167,10 @@ class KookL4D2Bot:
         async def task_update_servers_ip():
             await ConfigManager().updateIpList()
 
+        @self.bot.task.add_interval(minutes=5)
+        async def task_update_servers_ip():
+            await KookMessageUtil().clearInvalidMsg()
+
 
     async def sendMsg(self, msg: str):
         try:

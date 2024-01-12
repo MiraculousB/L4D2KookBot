@@ -76,6 +76,12 @@ class KookMessageUtil:
         else:
             client.updateMsg(lastPlayerInfoMsgId, content)
 
+    def clearInvalidMsg(self):
+        client = KookApiClient()
+        msgList = client.getMsgList()["data"]["items"]
+        for i in msgList:
+            if i['author']['id'] == '2012638538' and i['id']!=ConfigManager().query(ConfigType.LAST_PLAYER_INFO_MSG_ID):
+                client.deleteMsg(i['id'])
 
 # 判断是否作为主程序直接运行
 if __name__ == "__main__":
