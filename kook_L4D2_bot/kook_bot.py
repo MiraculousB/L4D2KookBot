@@ -125,12 +125,7 @@ class KookL4D2Bot:
 
         @self.bot.on_startup
         async def bot_start_task(bot: Bot):
-            jsonData = self.kookClient.getMsgList()
-            for item in jsonData["data"]["items"]:
-                if item["content"] == "对抗小助手已激活":
-                    self.kookClient.deleteMsg(item["id"])
-                elif item["content"] == "对抗小助手已关闭":
-                    self.kookClient.deleteMsg(item["id"])
+            KookMessageUtil().clearInvalidMsg()
             await self.sendMsg("对抗小助手已激活")
             await ConfigManager().updateAllCurrentName()
             await ConfigManager().updateIpList()
