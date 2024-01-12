@@ -134,7 +134,7 @@ class KookL4D2Bot:
             await self.sendMsg("对抗小助手已激活")
             await ConfigManager().updateAllCurrentName()
             await ConfigManager().updateIpList()
-            await SourceServerScraper().query(True, QueryType.SERVER_INFO)
+            await SourceServerScraper().query(QueryType.SERVER_INFO)
 
         @self.bot.on_shutdown
         async def test_shutdown_task(b: Bot):
@@ -178,8 +178,8 @@ class KookL4D2Bot:
         try:
             flag = 0
             count = 0
-            playerInfoDict = await SourceServerScraper().query(isQueryByAutoRun, QueryType.PLAYER_INFO)
-            serverInfoDict = await SourceServerScraper().query(False, QueryType.SERVER_INFO)
+            playerInfoDict = await SourceServerScraper().query(QueryType.PLAYER_INFO)
+            serverInfoDict = await SourceServerScraper().query(QueryType.SERVER_INFO)
             currentTime = datetime.now().strftime("%H:%M:%S")
             newMsg = f"---\n更新于*{currentTime}*\n"
             for ip, value in playerInfoDict.items():
@@ -208,8 +208,8 @@ class KookL4D2Bot:
         try:
             newMsg = ""
             count = 0
-            playerInfoDict = await SourceServerScraper().query(isQueryByAutoRun, QueryType.PLAYER_INFO)
-            serverInfoDict = await SourceServerScraper().query(False, QueryType.SERVER_INFO)
+            playerInfoDict = await SourceServerScraper().query(QueryType.PLAYER_INFO)
+            serverInfoDict = await SourceServerScraper().query(QueryType.SERVER_INFO)
             for ip, playerInfoDict in playerInfoDict.items():
                 if ServerInfoConstants.serverPlayerList in playerInfoDict:
                     count+=1
@@ -229,7 +229,7 @@ class KookL4D2Bot:
         try:
             newMsg = ""
             count = 0
-            serverInfoDict = await SourceServerScraper().query(isQueryByAutoRun, QueryType.SERVER_INFO)
+            serverInfoDict = await SourceServerScraper().query(QueryType.SERVER_INFO)
             for ip, serverInfoDict in serverInfoDict.items():
                 if ServerInfoConstants.serverPlayerList in serverInfoDict:
                     count+=1

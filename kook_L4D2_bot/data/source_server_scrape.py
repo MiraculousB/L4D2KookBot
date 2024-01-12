@@ -33,7 +33,7 @@ class SourceServerScraper:
         for dict in ConfigManager().query(ConfigType.PLAYER_INFO):
             self.playerNameList.append(dict[JsonConstants.PlayerInfo.CURRENT_NAME]) 
 
-    async def query(self, isQueryByAutoRun, queryType: QueryType):
+    async def query(self, queryType: QueryType):
         res = defaultdict(dict)
         self.init()
 
