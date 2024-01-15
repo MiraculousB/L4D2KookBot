@@ -70,5 +70,8 @@ def get_l4d2_server(name: str):
 if __name__ == "__main__":
     asyncio.run(get_l4d2_servers_list([
         "FK",
-        "大米"
+        "大米",
+        "Sky",
+        "专业对抗",
+        "萌新对抗"
     ]))

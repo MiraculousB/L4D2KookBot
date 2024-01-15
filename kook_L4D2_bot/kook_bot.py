@@ -58,34 +58,11 @@ class KookL4D2Bot:
             except:
                 print(traceback.format_exc())
 
-
-        @self.bot.command(name="添加IP")
-        async def addIP(msg: Message, ip: str):
-            try:
-                self.configManager.updateOrAdd(ConfigType.IP, ip)
-
-                await msg.reply(str(self.configManager.queryGetString(ConfigType.IP)))
-
-            except:
-                print(traceback.format_exc())
-
-
-        @self.bot.command(name="删除IP")
-        async def deleteIP(msg: Message, ip: str):
-            try:
-                self.configManager.delete(ConfigType.IP, ip)
-
-                await msg.reply(str(self.configManager.queryGetString(ConfigType.IP)))
-
-            except:
-                print(traceback.format_exc())
-
-
         @self.bot.command(name="帮助")
         async def help(msg: Message):
             try:
                 await msg.reply(
-                    "Steam_ID可通过在游戏中时，控制台输入status查询\n\n/添加玩家 <steamId/steamId64> <称呼>\n/删除玩家 <steamId>\n/添加IP <ipAddress>\n/删除IP <ipAddress>"
+                    "Steam_ID可通过在游戏中时，控制台输入status查询\n\n/添加玩家 <steamId/steamId64> <称呼>\n/删除玩家 <steamId>"
                 )
 
                 cm = CardMessage()

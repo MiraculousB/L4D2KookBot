@@ -82,6 +82,8 @@ class KookMessageUtil:
         for i in msgList:
             if i['author']['id'] == '2012638538' and i['id']!=ConfigManager().query(ConfigType.LAST_PLAYER_INFO_MSG_ID):
                 client.deleteMsg(i['id'])
+            if i['content'].startswith('/添加玩家') or i['content'].startswith('/删除玩家') or i['content'].startswith('/帮助'):
+                client.deleteMsg(i['id'])
 
 # 判断是否作为主程序直接运行
 if __name__ == "__main__":
