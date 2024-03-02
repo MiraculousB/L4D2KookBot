@@ -4,7 +4,7 @@ from .decorator import cache,printRes
 from collections import defaultdict
 
 class CommonApiClient():
-    GENERATE_URL = "https://server.1145141919.cn/index.html"
+    GENERATE_URL = "https://server.1145141919.cn:12443/index.html"
 
 
     def __init__(self):
