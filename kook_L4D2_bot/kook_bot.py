@@ -44,8 +44,8 @@ class KookL4D2Bot:
 
                 await msg.reply(str(self.configManager.queryGetString(ConfigType.PLAYER_INFO)))
 
-            except:
-                print(traceback.format_exc())
+            except Exception as e:
+                print(e)
 
 
         @self.bot.command(name="删除玩家")
@@ -55,14 +55,14 @@ class KookL4D2Bot:
 
                 await msg.reply(str(self.configManager.queryGetString(ConfigType.PLAYER_INFO)))
 
-            except:
-                print(traceback.format_exc())
+            except Exception as e:
+                print(e)
 
         @self.bot.command(name="帮助")
         async def help(msg: Message):
             try:
                 await msg.reply(
-                    "Steam_ID可通过在游戏中时，控制台输入status查询\n\n/添加玩家 <steamId/steamId64> <称呼>\n/删除玩家 <steamId>"
+                    "Steam_ID可通过在游戏中时，控制台输入status查询\n/添加玩家 <steamId/steamId64> <称呼>\n/删除玩家 <steamId>\n例如：\n  /添加玩家 STEAM_1:1:438984007 龙鸣\n  /删除玩家 76561198838233743\n"
                 )
 
                 cm = CardMessage()
@@ -97,8 +97,8 @@ class KookL4D2Bot:
 
                 cm.append(helpMessage)
                 await msg.reply(cm)
-            except:
-                print(traceback.format_exc())
+            except Exception as e:
+                print(e)
 
         @self.bot.on_startup
         async def bot_start_task(bot: Bot):
@@ -129,26 +129,38 @@ class KookL4D2Bot:
 
         @self.bot.task.add_interval(minutes=1)
         async def task_updateSbInfoMsg():
-            await self.updateSbInfoMsg()
+            try:
+                await self.updateSbInfoMsg()
+            except Exception as e:
+                print(e)
 
-        @self.bot.task.add_interval(minutes=30)
+        @self.bot.task.add_interval(minutes=90)
         async def task_update_player_name():
-            await ConfigManager().updateAllCurrentName()
+            try:
+                await ConfigManager().updateAllCurrentName()
+            except Exception as e:
+                print(e)
 
         @self.bot.task.add_interval(minutes=5)
         async def task_update_servers_ip():
-            await ConfigManager().updateIpList()
+            try:
+                await ConfigManager().updateIpList()
+            except Exception as e:
+                print(e)
 
         @self.bot.task.add_interval(minutes=5)
         async def task_update_servers_ip():
-            KookMessageUtil().clearInvalidMsg()
+            try:
+                KookMessageUtil().clearInvalidMsg()
+            except Exception as e:
+                print(e)
 
 
     async def sendMsg(self, msg: str):
         try:
             self.kookClient.sendMdMsg(msg)
-        except:
-            print(traceback.format_exc())
+        except Exception as e:
+            print(e)
 
     async def updateSbInfoMsg(self):
         try:
@@ -157,7 +169,8 @@ class KookL4D2Bot:
             playerInfoDict = await SourceServerScraper().query(QueryType.PLAYER_INFO)
             serverInfoDict = await SourceServerScraper().query(QueryType.SERVER_INFO)
             currentTime = datetime.now().strftime("%H:%M:%S")
-            newMsg = f"---\n更新于*{currentTime}*\n"
+            helpMsg = "Steam_ID可通过在游戏中时，控制台输入status查询\n/添加玩家 <steamId/steamId64> <称呼>\n/删除玩家 <steamId>\n例如：\n  /添加玩家 STEAM_1:1:438984007 龙鸣\n  /删除玩家 76561198838233743\n\n"
+            newMsg = f"{helpMsg}---\n更新于*{currentTime}*\n"
             for ip, value in playerInfoDict.items():
                 if ServerInfoConstants.sbList in value:
                     flag = 1
@@ -176,8 +189,8 @@ class KookL4D2Bot:
                 newMsg += "没有查询到玩家\n"
             newMsg += "---\n"
             KookMessageUtil().updateServerPlayerMsg(newMsg)
-        except:
-            print(traceback.format_exc())
+        except Exception as e:
+            print(e)
 
 
     async def queryServerPlayers(self):
@@ -198,8 +211,8 @@ class KookL4D2Bot:
                         newMsg += f"{str(count)}、{serverInfoDict[ip][ServerInfoConstants.serverName]}\n     IP：{ip}, 服务器人数{len(playerInfoDict[ServerInfoConstants.serverPlayerList])}\n"
 
             await self.sendMsg(newMsg)
-        except:
-            print(traceback.format_exc())
+        except Exception as e:
+            print(e)
 
     async def queryServerInfo(self, isQueryByAutoRun):
         try:
@@ -218,28 +231,25 @@ class KookL4D2Bot:
                         newMsg += f"{str(count)}、IP：{ip}, 服务器人数{len(serverInfoDict[ServerInfoConstants.serverPlayerList])}\n"
 
             await self.sendMsg(newMsg)
-        except:
-            print(traceback.format_exc())
+        except Exception as e:
+            print(e)
 
 
     async def queryPlayers(self):
         try:
             await self.sendMsg(str(self.configManager.queryGetString(ConfigType.PLAYER_INFO)))
 
-        except:
-            print(traceback.format_exc())
+        except Exception as e:
+            print(e)
 
 
     async def queryIP(self):
         try:
             await self.sendMsg(str(self.configManager.queryGetString(ConfigType.IP)))
 
-        except:
-            print(traceback.format_exc())
+        except Exception as e:
+            print(e)
 
     def run(self):
         self.setupBot()
         self.bot.run()
-
-if __name__ == "__main__":
-    KookL4D2Bot("7613839263785067").run()
