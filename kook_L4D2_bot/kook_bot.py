@@ -39,7 +39,7 @@ class KookL4D2Bot:
             try:
                 parts = steamId.split(":")
                 if len(parts) == 3:
-                    steamId = steam_id_utils.convert_64bit(steamId)
+                    steamId = convert_64bit(steamId)
                 self.configManager.updateOrAdd(ConfigType.PLAYER_INFO, steamId, tag)
 
                 await msg.reply(str(self.configManager.queryGetString(ConfigType.PLAYER_INFO)))
