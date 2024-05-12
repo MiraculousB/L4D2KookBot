@@ -1,3 +1,4 @@
+import concurrent.futures
 from datetime import datetime
 from khl import EventTypes, Bot, Event
 from khl.card import Card, CardMessage, Module, Types, Element
@@ -6,13 +7,8 @@ from khl import Bot, Message
 from .kook_api import *
 from .common import *
 from .data import *
-
-class ButtonEventType:
-    UPDATE_SERVER_ENEMY_STATUS = "UPDATE_SERVER_ENEMY_STATUS"
-    QUERY_PLAYER = "QUERY_PLAYER"
-    QUERY_IP = "QUERY_IP"
-    QUERY_SERVER_PLAYERS_INFO = "QUERY_SERVER_PLAYERS_INFO"
-
+from .constant import Bot_Constants
+from .kook_bot import *
 
 class MD_InLineCodeFormatList(list):
     def __str__(self):
@@ -20,17 +16,15 @@ class MD_InLineCodeFormatList(list):
         for i in self:
             listStr += f"`{i}`, "
         return listStr[:-2]
+    
+
 
 @singleton
 class KookL4D2Bot:
-    def __init__(self, channelId, botToken):
-        self.channelId = channelId
-        self.botToken = botToken
-
+    def __init__(self):
+        botToken = ConfigManager().query(ConfigType.BOT_TOKEN)
         self.kookClient = KookApiClient(botToken)
-        self.configManager = ConfigManager(channelId)
         self.bot = Bot(token=botToken)
-        self.L4d2channelId = self.configManager.query(ConfigType.CHANNEL_ID)
         self.commonClient = CommonApiClient()
 
     def setupBot(self):
@@ -40,215 +34,184 @@ class KookL4D2Bot:
                 parts = steamId.split(":")
                 if len(parts) == 3:
                     steamId = convert_64bit(steamId)
-                self.configManager.updateOrAdd(ConfigType.PLAYER_INFO, steamId, tag)
+                ConfigManager(msg.ctx.guild.id).updateOrAdd(ConfigType.PLAYER_TAG_INFO, steamId, tag)
 
-                await msg.reply(str(self.configManager.queryGetString(ConfigType.PLAYER_INFO)))
+                await msg.reply(str(ConfigManager(msg.ctx.guild.id).queryGetString(ConfigType.PLAYER_TAG_INFO)))
 
             except Exception as e:
-                print(e)
+                traceback.print_exc()
 
 
         @self.bot.command(name="删除玩家")
         async def deleteSB(msg: Message, steamId: str):
             try:
-                self.configManager.delete(ConfigType.PLAYER_INFO, steamId)
+                ConfigManager(msg.ctx.guild.id).delete(ConfigType.PLAYER_TAG_INFO, steamId)
 
-                await msg.reply(str(self.configManager.queryGetString(ConfigType.PLAYER_INFO)))
+                await msg.reply(str(ConfigManager(msg.ctx.guild.id).queryGetString(ConfigType.PLAYER_TAG_INFO)))
 
             except Exception as e:
-                print(e)
+                traceback.print_exc()
 
         @self.bot.command(name="帮助")
         async def help(msg: Message):
             try:
-                await msg.reply(
-                    "Steam_ID可通过在游戏中时，控制台输入status查询\n/添加玩家 <steamId/steamId64> <称呼>\n/删除玩家 <steamId>\n例如：\n  /添加玩家 STEAM_1:1:438984007 龙鸣\n  /删除玩家 76561198838233743\n"
-                )
+                await msg.reply(Bot_Constants.STRING_HELP_MSG)
 
                 cm = CardMessage()
                 helpMessage = Card(
                     Module.ActionGroup(
                         Element.Button(
-                            "查询玩家名单",
-                            value=ButtonEventType.QUERY_PLAYER,
+                            Bot_Constants.BUTTON_QUERY_PLAYER,
+                            value=ButtonEvent(ButtonEventType.QUERY_PLAYER, msg.ctx.guild.id, "").to_json(),
                             click=Types.Click.RETURN_VAL,
                             theme=Types.Theme.INFO,
-                        ),
-                        Element.Button(
-                            "查询IP",
-                            value=ButtonEventType.QUERY_IP,
-                            click=Types.Click.RETURN_VAL,
-                            theme=Types.Theme.INFO,
-                        ),
-                        Element.Button(
-                            "更新玩家当前状态",
-                            value=ButtonEventType.UPDATE_SERVER_ENEMY_STATUS,
-                            click=Types.Click.RETURN_VAL,
-                            theme=Types.Theme.INFO,
-                        ),
-                        Element.Button(
-                            "查询服务器在线人员",
-                            value=ButtonEventType.QUERY_SERVER_PLAYERS_INFO,
-                            click=Types.Click.RETURN_VAL,
-                            theme=Types.Theme.INFO,
-                        ),
+                        )
                     )
                 )
 
                 cm.append(helpMessage)
                 await msg.reply(cm)
             except Exception as e:
-                print(e)
+                traceback.print_exc()
 
         @self.bot.on_startup
         async def bot_start_task(bot: Bot):
             KookMessageUtil().clearInvalidMsg()
-            await self.sendMsg("对抗小助手已激活")
+
+            guildList = ConfigManager().query(ConfigType.GUILD)
+            channelIdList = [ConfigManager(guild).query(ConfigType.CHANNEL_ID) for guild in guildList]
+            with concurrent.futures.ThreadPoolExecutor() as executor:
+                futures = [executor.submit(self.sendMsg, Bot_Constants.STRING_START_UP_MSG, channelId) for channelId in channelIdList]
+                results = [future.result() for future in concurrent.futures.as_completed(futures)]
+
             await ConfigManager().updateAllCurrentName()
             await ConfigManager().updateIpList()
             await SourceServerScraper().query(QueryType.SERVER_INFO)
 
         @self.bot.on_shutdown
         async def test_shutdown_task(b: Bot):
-            await self.sendMsg("对抗小助手已关闭")
+            guildList = ConfigManager().query(ConfigType.GUILD)
+            channelIdList = [ConfigManager(guild).query(ConfigType.CHANNEL_ID) for guild in guildList]
+            with concurrent.futures.ThreadPoolExecutor() as executor:
+                futures = [executor.submit(self.sendMsg, Bot_Constants.STRING_EXIT_MSG, channelId) for channelId in channelIdList]
+                results = [future.result() for future in concurrent.futures.as_completed(futures)]
 
 
         @self.bot.on_event(EventTypes.MESSAGE_BTN_CLICK)
         async def btn_click_event(b: Bot, e: Event):
-            print(e.target_id)
-            print(e.body, "\n")
-            if e.body["value"] == ButtonEventType.QUERY_IP:
-                await self.queryIP()
-            elif e.body["value"] == ButtonEventType.QUERY_PLAYER:
-                await self.queryPlayers()
-            elif e.body["value"] == ButtonEventType.UPDATE_SERVER_ENEMY_STATUS:
-                await self.updateSbInfoMsg()
-            elif e.body["value"] == ButtonEventType.QUERY_SERVER_PLAYERS_INFO:
-                await self.queryServerPlayers()
+            jsonDict = json.loads(e.body["value"])
+            guild_id = jsonDict["guildId"]
+            value = jsonDict["value"]
+            if jsonDict["event"] == ButtonEventType.QUERY_PLAYER:
+                await self.queryPlayers(guild_id)
 
+        @self.bot.on_event(EventTypes.SELF_JOINED_GUILD)
+        async def channel_join_event(b: Bot, e: Event):
+            guild_id = e.body['guild_id']
+            guild = await b.client.fetch_guild(guild_id)
+            channel = await guild.create_text_channel(Bot_Constants.STRING_BROADCAST_CHANNEL_NAME)
+            self.sendMsg(Bot_Constants.STRING_FIRST_JOIN, channel.id)
 
-        @self.bot.task.add_interval(minutes=1)
+            ConfigManager().updateOrAdd(ConfigType.GUILD, guild_id)
+            ConfigManager(guild_id).updateOrAdd(ConfigType.CHANNEL_ID, channel.id)
+
+        @self.bot.on_event(EventTypes.SELF_EXITED_GUILD)
+        async def channel_exit_event(b: Bot, e: Event):
+            guild_id = e.body['guild_id']
+            ConfigManager().delete(ConfigType.GUILD, guild_id)
+
+        @self.bot.task.add_interval(minutes=Bot_Constants.TASK_INTERVAL_FETCH_SERVER_INFO)
         async def task_updateSbInfoMsg():
             try:
                 await self.updateSbInfoMsg()
             except Exception as e:
-                print(e)
+                traceback.print_exc()
 
-        @self.bot.task.add_interval(minutes=90)
+        @self.bot.task.add_interval(minutes=Bot_Constants.TASK_INTERVAL_FETCH_PLAYER_NAME)
         async def task_update_player_name():
             try:
                 await ConfigManager().updateAllCurrentName()
             except Exception as e:
-                print(e)
+                traceback.print_exc()
 
-        @self.bot.task.add_interval(minutes=5)
+        @self.bot.task.add_interval(minutes=Bot_Constants.TASK_INTERVAL_FETCH_SERVER_FULL_INFO)
         async def task_update_servers_ip():
             try:
                 await ConfigManager().updateIpList()
             except Exception as e:
-                print(e)
+                traceback.print_exc()
 
-        @self.bot.task.add_interval(minutes=5)
-        async def task_update_servers_ip():
+        @self.bot.task.add_interval(minutes=Bot_Constants.TASK_INTERVAL_CLEAR_MSG)
+        async def task_clear_invalid_msg():
             try:
                 KookMessageUtil().clearInvalidMsg()
             except Exception as e:
-                print(e)
+                traceback.print_exc()
+
+        @self.bot.task.add_interval(minutes=Bot_Constants.TASK_INTERVAL_SETUP_CHECK)
+        async def task_check_if_exist_unsetup_guild():
+            try:
+                pass
+            except Exception as e:
+                traceback.print_exc()        
 
 
-    async def sendMsg(self, msg: str):
+    def sendMsg(self, msg: str, channelId: str):
         try:
-            self.kookClient.sendMdMsg(msg)
+            self.kookClient.sendMdMsg(msg, channelId)
         except Exception as e:
-            print(e)
+            traceback.print_exc()
 
     async def updateSbInfoMsg(self):
         try:
-            flag = 0
-            count = 0
             playerInfoDict = await SourceServerScraper().query(QueryType.PLAYER_INFO)
             serverInfoDict = await SourceServerScraper().query(QueryType.SERVER_INFO)
             currentTime = datetime.now().strftime("%H:%M:%S")
-            helpMsg = "Steam_ID可通过在游戏中时，控制台输入status查询\n/添加玩家 <steamId/steamId64> <称呼>\n/删除玩家 <steamId>\n例如：\n  /添加玩家 STEAM_1:1:438984007 龙鸣\n  /删除玩家 76561198838233743\n\n"
-            newMsg = f"{helpMsg}---\n更新于*{currentTime}*\n"
-            for ip, value in playerInfoDict.items():
-                if ServerInfoConstants.sbList in value:
-                    flag = 1
-                    count+=1
-                    redirectUrl = self.commonClient.getShortUrl(
-                        "steam://connect/" + ip
-                    )
-                    if redirectUrl is None :
-                        newMsg += f"{str(count)}、{serverInfoDict[ip][ServerInfoConstants.serverName]}\n     IP： {ip} , 服务器人数**{len(value[ServerInfoConstants.serverPlayerList])}**， 存在玩家：{MD_InLineCodeFormatList(value[ServerInfoConstants.sbList])}\n"
-                    else:
-                        newMsg += f"{str(count)}、{serverInfoDict[ip][ServerInfoConstants.serverName]}\n     IP： [{ip}(点击加入服务器)]({redirectUrl}) , 服务器人数**{len(value[ServerInfoConstants.serverPlayerList])}**， 存在玩家：{MD_InLineCodeFormatList(value[ServerInfoConstants.sbList])}\n"
-                    # newMsg += f"{str(count)}、IP： [{ip}(点击加入服务器)]({redirectUrl}) , 服务器人数**{len(value[ServerInfoConstants.serverPlayerList])}**， 存在玩家：{MarkDownList(value[ServerInfoConstants.sbList])}\n人员{value[ServerInfoConstants.serverPlayerList]}\n"
-                    # newMsg += f"查询到{value[ServerInfoConstants.sbList]}位于{key}, 服务器人数{len(value[ServerInfoConstants.serverPlayerList])}, 人员{value[ServerInfoConstants.serverPlayerList]}\n"
+            msgDict = defaultdict(dict)
+            guildIdList = ConfigManager().query(ConfigType.GUILD)
+            for guild in guildIdList: #遍历KOOK服务器
+                flag = 0
+                count = 0
+                serverInfoMsg = f"---\n更新于*{currentTime}*\n"
+                for ip, value in playerInfoDict.items(): #遍历服务器用户信息，给kook应发的消息赋值
+                    if ServerInfoConstants.sbList in value:
+                        serverSbPlayerSteamIdList = [ConfigManager().getSteamIdByCurrentName(name) for name in value[ServerInfoConstants.sbList]]
+                        guildSbPlayerInfoList = ConfigManager(guild).query(ConfigType.PLAYER_TAG_INFO)
+                        for sbSteamId in serverSbPlayerSteamIdList:
+                            if ConfigManager(guild).isContainSteamId(guildSbPlayerInfoList, sbSteamId): #如果sbSteamId包含在服务器的sb列表中
+                                flag = 1
+                                count += 1
+                                redirectUrl = self.commonClient.getShortUrl(
+                                    "steam://connect/" + ip
+                                )
+                                newList = []
+                                for sb in value[ServerInfoConstants.sbList]:
+                                    newList.append(ConfigManager(guild).getTagByCurrentName(sb)+ ": "+ sb)
+                                existSbStr = MD_InLineCodeFormatList(newList)
+                                if ServerInfoConstants.serverName in serverInfoDict[ip]:
+                                    serverName = serverInfoDict[ip][ServerInfoConstants.serverName]
+                                else:
+                                    serverName = "UNKNOWN"
+                                serverInfoMsg += f"{str(count)}、{serverName}\n     IP： [{ip}(点击加入服务器)]({redirectUrl}) , 服务器人数**{len(value[ServerInfoConstants.serverPlayerList])}**， 存在玩家：{existSbStr}\n"        
+                if flag == 0:
+                    serverInfoMsg += "没有查询到玩家\n"
+                serverInfoMsg += "---\n"
+                msgDict[guild] = serverInfoMsg
 
-            if flag == 0:
-                newMsg += "没有查询到玩家\n"
-            newMsg += "---\n"
-            KookMessageUtil().updateServerPlayerMsg(newMsg)
+            KookMessageUtil().updateServerPlayerMsg(msgDict)
         except Exception as e:
-            print(e)
+            traceback.print_exc()
 
-
-    async def queryServerPlayers(self):
+    async def queryPlayers(self, guild_id: str):
         try:
-            newMsg = ""
-            count = 0
-            playerInfoDict = await SourceServerScraper().query(QueryType.PLAYER_INFO)
-            serverInfoDict = await SourceServerScraper().query(QueryType.SERVER_INFO)
-            for ip, playerInfoDict in playerInfoDict.items():
-                if ServerInfoConstants.serverPlayerList in playerInfoDict:
-                    count+=1
-                    redirectUrl = self.commonClient.getShortUrl(
-                        "steam://connect/" + ip
-                    )
-                    if redirectUrl is not None:
-                        newMsg += f"{str(count)}、{serverInfoDict[ip][ServerInfoConstants.serverName]}\n     IP：[{ip}]({redirectUrl}), 服务器人数{len(playerInfoDict[ServerInfoConstants.serverPlayerList])}\n"
-                    else:
-                        newMsg += f"{str(count)}、{serverInfoDict[ip][ServerInfoConstants.serverName]}\n     IP：{ip}, 服务器人数{len(playerInfoDict[ServerInfoConstants.serverPlayerList])}\n"
-
-            await self.sendMsg(newMsg)
+            self.sendMsg(ConfigManager(guild_id).queryGetString(ConfigType.PLAYER_TAG_INFO), ConfigManager(guild_id).query(ConfigType.CHANNEL_ID))
         except Exception as e:
-            print(e)
+            traceback.print_exc()
 
-    async def queryServerInfo(self, isQueryByAutoRun):
-        try:
-            newMsg = ""
-            count = 0
-            serverInfoDict = await SourceServerScraper().query(QueryType.SERVER_INFO)
-            for ip, serverInfoDict in serverInfoDict.items():
-                if ServerInfoConstants.serverPlayerList in serverInfoDict:
-                    count+=1
-                    redirectUrl = self.commonClient.getShortUrl(
-                        "steam://connect/" + ip
-                    )
-                    if redirectUrl is not None:
-                        newMsg += f"{str(count)}、IP：[{ip}]({redirectUrl}), 服务器人数{len(serverInfoDict[ServerInfoConstants.serverPlayerList])}\n"
-                    else:
-                        newMsg += f"{str(count)}、IP：{ip}, 服务器人数{len(serverInfoDict[ServerInfoConstants.serverPlayerList])}\n"
-
-            await self.sendMsg(newMsg)
-        except Exception as e:
-            print(e)
-
-
-    async def queryPlayers(self):
-        try:
-            await self.sendMsg(str(self.configManager.queryGetString(ConfigType.PLAYER_INFO)))
-
-        except Exception as e:
-            print(e)
-
-
-    async def queryIP(self):
-        try:
-            await self.sendMsg(str(self.configManager.queryGetString(ConfigType.IP)))
-
-        except Exception as e:
-            print(e)
+    async def setupGuild(self, guild_id: str):
+        guild = await self.bot.client.fetch_guild(guild_id)
+        channel = await guild.create_text_channel(Bot_Constants.STRING_BROADCAST_CHANNEL_NAME)
+        channel.send(Bot_Constants.STRING_FIRST_JOIN)
 
     def run(self):
         self.setupBot()

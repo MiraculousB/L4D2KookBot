@@ -30,8 +30,8 @@ class SourceServerScraper:
         self.playerNameList = []
         self.ipList = []
         self.ipList.extend(ConfigManager().query(ConfigType.IP)) 
-        for dict in ConfigManager().query(ConfigType.PLAYER_INFO):
-            self.playerNameList.append(dict[JsonConstants.PlayerInfo.CURRENT_NAME]) 
+        for dict in ConfigManager().query(ConfigType.PLAYER_NAME_INFO):
+            self.playerNameList.append(dict[JsonFieldConstants.PlayerInfo.CURRENT_NAME]) 
 
     async def query(self, queryType: QueryType):
         res = defaultdict(dict)
@@ -52,11 +52,11 @@ class SourceServerScraper:
                 if len(serverPlayerList) != 0:
                     res[targetAddress][ServerInfoConstants.serverPlayerList] = serverPlayerList
                 if len(sbList) != 0:
-                    resList = []
+                    foundNameList = []
                     for i in sbList:
-                        resList.append(ConfigManager().getTagByCurrentName(i)+":"+i)
+                        foundNameList.append(i) # B：Miraculous_B
                         recentlyActiveSteamId[ConfigManager().getSteamIdByCurrentName(i)] = time.time()
-                    res[targetAddress][ServerInfoConstants.sbList] = resList
+                    res[targetAddress][ServerInfoConstants.sbList] = foundNameList
             elif queryType == QueryType.SERVER_INFO:
                 serverName,mapName = self.praseServerInfo(responeData)
                 cacheServerInfo[targetAddress][ServerInfoConstants.mapName] = mapName

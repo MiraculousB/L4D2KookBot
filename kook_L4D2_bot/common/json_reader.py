@@ -1,16 +1,26 @@
 import copy
 import json
+import os
 
 class JsonReader():
     """
     用于Json文件读写自动保存
     """
     def __init__(self, file_name):
-        self.file_name = file_name
+        self.file_name = file_name+".json"
         self.variable_data = None
         self.origin_data = None
 
     def __enter__(self):
+        try:
+            with open(self.file_name,mode='r',encoding='utf-8') as ff:
+                pass
+        except FileNotFoundError:
+            with open(self.file_name, "w", encoding="utf-8") as ff:
+                origin = {"playerInfo": [], "playerInfoMsgId": ""}
+                json.dump(origin, ff, ensure_ascii=False, indent=4)
+                print(f"{self.file_name}文件不存在，自动创建")
+
         with open(self.file_name, 'r', encoding="utf-8") as file:
             json_data = json.load(file)
             self.variable_data = json_data
@@ -26,5 +36,5 @@ class JsonReader():
                 json.dump(self.variable_data, f, ensure_ascii=False, indent=4)
 
 if __name__ == "__main__":
-    with JsonReader("7613839263785067.json") as data:
-        data['ip'].remove('1.12.57.219:3000')
+    with JsonReader("test") as data:
+        data['ip'] = "123"

@@ -1,8 +1,10 @@
 import requests
+import traceback
 import json
 from .common import printRes, singleton
 from .data import ConfigManager,ConfigType
-
+from .constant import Bot_Constants
+from .kook_button import *
 
 @singleton
 class KookApiClient:
@@ -23,15 +25,16 @@ class KookApiClient:
     def deleteMsg(self, msgId: str):
         url = self.DELETE_MSG_URL
         postData = {"msg_id": msgId}
+        print(f"删除消息：{postData}")
 
         response = requests.post(url, headers=self.headers, data=json.dumps(postData))
         jsonData = json.loads(response.text)
 
         return jsonData
 
-    def getMsgList(self):
+    def getMsgList(self, channelId: str):
         url = self.GET_MSG_LIST_URL
-        url += "?target_id=" + ConfigManager().query(ConfigType.CHANNEL_ID)
+        url += "?target_id=" + channelId
         url += "?page_size=" + "10"
 
         response = requests.get(url, headers=self.headers)
@@ -43,6 +46,7 @@ class KookApiClient:
     def updateMsg(self, msgId: str, newContent: str):
         url = self.UPDATE_MSG_URL
         postData = {"msg_id": msgId, "content": newContent}
+        print(f"更新消息：{postData}")
 
         response = requests.post(url, headers=self.headers, data=json.dumps(postData))
         jsonData = json.loads(response.text)
@@ -50,41 +54,120 @@ class KookApiClient:
         return jsonData
 
     @printRes
-    def sendMdMsg(self, content: str):
+    def sendMdMsg(self, content: str, channelId: str):
         url = self.SEND_MSG_URL
         postData = {
-            "target_id": ConfigManager().query(ConfigType.CHANNEL_ID),
+            "target_id": channelId,
             "content": content,
             "type" : 9
         }
+        print(f"发送消息：{content}")
+
+        response = requests.post(url, headers=self.headers, data=json.dumps(postData))
+        jsonData = json.loads(response.text)
+
+        return jsonData
+    
+    @printRes
+    def sendCardMsg(self, content: str, channelId: str):
+        url = self.SEND_MSG_URL
+        postData = {
+            "target_id": channelId,
+            "content": content,
+            "type" : 10
+        }
+        print(f"发送消息：{content}")
+
         response = requests.post(url, headers=self.headers, data=json.dumps(postData))
         jsonData = json.loads(response.text)
 
         return jsonData
 
 class KookMessageUtil:
-    def updateServerPlayerMsg(self,content: str):
+    def updateServerPlayerMsg(self, msgDict: dict): # todo：异步
         client = KookApiClient()
+        for guildId, serverInfoContent in msgDict.items():
+            try:
+                channelId = ConfigManager(guildId).query(ConfigType.CHANNEL_ID)
+                cardMsg = self._getCardMessageContent(guildId, serverInfoContent)
 
-        lastestMsgId = client.getMsgList()["data"]["items"][-1]["id"]
-        lastPlayerInfoMsgId = ConfigManager().query(ConfigType.LAST_PLAYER_INFO_MSG_ID)
+                lastestMsgId = client.getMsgList(channelId)["data"]["items"][-1]["id"]
+                lastPlayerInfoMsgId = ConfigManager(guildId).query(ConfigType.LAST_PLAYER_INFO_MSG_ID)
 
-        if lastestMsgId != lastPlayerInfoMsgId:
-            client.deleteMsg(lastPlayerInfoMsgId)
-            newMsgId = client.sendMdMsg(content)["data"]["msg_id"]
-            ConfigManager().updateOrAdd(ConfigType.LAST_PLAYER_INFO_MSG_ID, newMsgId)
-        else:
-            client.updateMsg(lastPlayerInfoMsgId, content)
+                if lastestMsgId != lastPlayerInfoMsgId:
+                    client.deleteMsg(lastPlayerInfoMsgId)
+                    newMsgId = client.sendCardMsg(cardMsg, channelId)["data"]["msg_id"]
+                    ConfigManager(guildId).updateOrAdd(ConfigType.LAST_PLAYER_INFO_MSG_ID, newMsgId)
+                else:
+                    client.updateMsg(lastPlayerInfoMsgId, cardMsg)
+            except Exception as e:
+                traceback.print_exc()
 
-    def clearInvalidMsg(self):
-        client = KookApiClient()
-        msgList = client.getMsgList()["data"]["items"]
-        for i in msgList:
-            if i['author']['id'] == '2012638538' and i['id']!=ConfigManager().query(ConfigType.LAST_PLAYER_INFO_MSG_ID):
-                client.deleteMsg(i['id'])
-            if i['content'].startswith('/添加玩家') or i['content'].startswith('/删除玩家') or i['content'].startswith('/帮助'):
-                client.deleteMsg(i['id'])
+    def clearInvalidMsg(self): # todo：异步
+        guildIdList = ConfigManager().query(ConfigType.GUILD)
+        for guildId in guildIdList:
+            try:
+                client = KookApiClient()
+                channelId = ConfigManager(guildId).query(ConfigType.CHANNEL_ID)
+                msgList = client.getMsgList(channelId)["data"]["items"]
+                for i in msgList:
+                    if i['author']['id'] == ConfigManager().query(ConfigType.BOT_ID) and i['id']!=ConfigManager(guildId).query(ConfigType.LAST_PLAYER_INFO_MSG_ID):
+                        client.deleteMsg(i['id'])
+                    if i['content'].startswith('/添加玩家') or i['content'].startswith('/删除玩家') or i['content'].startswith('/帮助'):
+                        client.deleteMsg(i['id'])
+            except Exception as e:
+                traceback.print_exc()
 
-# 判断是否作为主程序直接运行
-if __name__ == "__main__":
-    KookMessageUtil().updateServerPlayerMsg("test3")
+    def _getCardMessageContent(self, guildId: str, serverInfoMsg: str):
+        jsonStr = '''
+        [
+            {
+                "type": "card",
+                "theme": "secondary",
+                "size": "lg",
+                "modules": [
+                {
+                    "type": "section",
+                    "text": {
+                    "type": "kmarkdown",
+                    "content": "KOOK是最好的~~语音~~软件:smile:"
+                    }
+                },
+                {
+                    "type": "action-group",
+                    "elements": [
+                    {
+                        "type": "button",
+                        "theme": "primary",
+                        "value": "ok",
+                        "text": {
+                        "type": "plain-text",
+                        "content": "确定"
+                        },
+                        "click": "return-val"
+                    }
+                    ]
+                },
+                {
+                    "type": "section",
+                    "text": {
+                    "type": "kmarkdown",
+                    "content": "KOOK是最好的~~语音~~软件:smile:"
+                    }
+                }
+                ]
+            }
+        ]
+        '''
+        my_dict = json.loads(jsonStr)
+        helpDict = my_dict[0]["modules"][0]
+        buttonDict = my_dict[0]["modules"][1]
+        serverMsgDict = my_dict[0]["modules"][2]
+
+        helpDict["text"]["content"] = Bot_Constants.STRING_HELP_MSG
+        buttonDict["elements"][0]["text"]["content"] = Bot_Constants.BUTTON_QUERY_PLAYER
+        buttonDict["elements"][0]["value"] = ButtonEvent(ButtonEventType.QUERY_PLAYER, guildId, "").to_json()
+        serverMsgDict["text"]["content"] = serverInfoMsg
+
+        jsonStr = json.dumps(my_dict)
+        return jsonStr
