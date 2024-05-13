@@ -76,16 +76,12 @@ class SourceServerScraper:
 
         for ip in self.ipList:
             if queryType==QueryType.SERVER_INFO and ip not in cacheServerInfo:
-                sleep(0.2)
-                print("正在搜索：", ip)
-                # 添加任务到任务列表
+                await asyncio.sleep(0.2)
                 task_list.append(
                     self.send_with_retry(request_data, ip, queryType, callback=challengeCallback)
                 )
             elif queryType==QueryType.PLAYER_INFO:
-                sleep(0.2)
-                print("正在搜索：", ip)
-                # 添加任务到任务列表
+                await asyncio.sleep(0.2)
                 task_list.append(
                     self.send_with_retry(request_data, ip, queryType, callback=challengeCallback)
                 )
@@ -103,6 +99,7 @@ class SourceServerScraper:
     ):
         for retry in range(max_retries):
             try:
+                
                 sock = socket.socket(socket.AF_INET, socket.SOCK_DGRAM)  # UDP
                 ip = targetAddress.split(":")[0]
                 port = int(targetAddress.split(":")[1])
