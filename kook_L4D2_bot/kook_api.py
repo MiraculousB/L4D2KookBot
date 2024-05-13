@@ -5,6 +5,7 @@ from .common import printRes, singleton
 from .data import ConfigManager,ConfigType
 from .constant import Bot_Constants
 from .kook_button import *
+from datetime import datetime
 
 @singleton
 class KookApiClient:
@@ -120,54 +121,64 @@ class KookMessageUtil:
 
     def _getCardMessageContent(self, guildId: str, serverInfoMsg: str):
         jsonStr = '''
-        [
-            {
-                "type": "card",
-                "theme": "secondary",
-                "size": "lg",
-                "modules": [
+            [
                 {
-                    "type": "section",
-                    "text": {
-                    "type": "kmarkdown",
-                    "content": "KOOK是最好的~~语音~~软件:smile:"
-                    }
-                },
-                {
-                    "type": "action-group",
-                    "elements": [
+                    "type": "card",
+                    "theme": "secondary",
+                    "size": "lg",
+                    "modules": [
                     {
-                        "type": "button",
-                        "theme": "primary",
-                        "value": "ok",
+                        "type": "section",
                         "text": {
-                        "type": "plain-text",
-                        "content": "确定"
-                        },
-                        "click": "return-val"
+                        "type": "kmarkdown",
+                        "content": "KOOK是最好的~~语音~~软件:smile:"
+                        }
+                    },
+                    {
+                        "type": "action-group",
+                        "elements": [
+                        {
+                            "type": "button",
+                            "theme": "primary",
+                            "value": "ok",
+                            "text": {
+                            "type": "plain-text",
+                            "content": "确定"
+                            },
+                            "click": "return-val"
+                        }
+                        ]
+                    },
+                    {
+                        "type": "section",
+                        "text": {
+                        "type": "kmarkdown",
+                        "content": "KOOK是最好的~~语音~~软件:smile:"
+                        }
+                    },
+                    {
+                        "type": "countdown",
+                        "mode": "second",
+                        "startTime": 1715543388986,
+                        "endTime": 1715546988986
                     }
                     ]
-                },
-                {
-                    "type": "section",
-                    "text": {
-                    "type": "kmarkdown",
-                    "content": "KOOK是最好的~~语音~~软件:smile:"
-                    }
                 }
-                ]
-            }
-        ]
-        '''
+            ]
+            '''
         my_dict = json.loads(jsonStr)
         helpDict = my_dict[0]["modules"][0]
         buttonDict = my_dict[0]["modules"][1]
         serverMsgDict = my_dict[0]["modules"][2]
+        countDownDict = my_dict[0]["modules"][3]
 
         helpDict["text"]["content"] = Bot_Constants.STRING_HELP_MSG
         buttonDict["elements"][0]["text"]["content"] = Bot_Constants.BUTTON_QUERY_PLAYER
         buttonDict["elements"][0]["value"] = ButtonEvent(ButtonEventType.QUERY_PLAYER, guildId, "").to_json()
         serverMsgDict["text"]["content"] = serverInfoMsg
+        current_timestamp = int(datetime.now().timestamp()) *1000
+        countDownDict["startTime"] = current_timestamp
+        countDownDict["endTime"] = current_timestamp + 60000
 
         jsonStr = json.dumps(my_dict)
         return jsonStr
