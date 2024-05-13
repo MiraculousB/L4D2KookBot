@@ -1,4 +1,5 @@
 from functools import wraps
+import asyncio
 
 def printRes(func):
     def wrapper(*args, **kwargs):
@@ -31,4 +32,13 @@ def cache(func):
         else:
             return None
     
+    return wrapper
+
+'''
+    装饰于同步函数，返回future，await即可获取值
+'''
+def run_in_executor(func):
+    async def wrapper(*args, **kwargs):
+        loop = asyncio.get_event_loop()
+        return await loop.run_in_executor(None, func, *args)
     return wrapper

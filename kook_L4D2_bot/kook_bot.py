@@ -170,29 +170,36 @@ class KookL4D2Bot:
             msgDict = defaultdict(dict)
             guildIdList = ConfigManager().query(ConfigType.GUILD)
             for guild in guildIdList: #遍历KOOK服务器
-                flag = 0
                 count = 0
+                flag = 0
                 serverInfoMsg = f"---\n更新于*{currentTime}*\n"
                 for ip, value in playerInfoDict.items(): #遍历服务器用户信息，给kook应发的消息赋值
                     if ServerInfoConstants.sbList in value:
+                        #获取服务器在线sb
                         serverSbPlayerSteamIdList = [ConfigManager().getSteamIdByCurrentName(name) for name in value[ServerInfoConstants.sbList]]
                         guildSbPlayerInfoList = ConfigManager(guild).query(ConfigType.PLAYER_TAG_INFO)
+                        newList = []
                         for sbSteamId in serverSbPlayerSteamIdList:
                             if ConfigManager(guild).isContainSteamId(guildSbPlayerInfoList, sbSteamId): #如果sbSteamId包含在服务器的sb列表中
                                 flag = 1
-                                count += 1
                                 redirectUrl = self.commonClient.getShortUrl(
                                     "steam://connect/" + ip
                                 )
-                                newList = []
-                                for sb in value[ServerInfoConstants.sbList]:
-                                    newList.append(ConfigManager(guild).getTagByCurrentName(sb)+ ": "+ sb)
-                                existSbStr = MD_InLineCodeFormatList(newList)
-                                if ServerInfoConstants.serverName in serverInfoDict[ip]:
-                                    serverName = serverInfoDict[ip][ServerInfoConstants.serverName]
-                                else:
-                                    serverName = "UNKNOWN"
-                                serverInfoMsg += f"{str(count)}、{serverName}\n     IP： [{ip}(点击加入服务器)]({redirectUrl}) , 服务器人数**{len(value[ServerInfoConstants.serverPlayerList])}**， 存在玩家：{existSbStr}\n"        
+                                newList.append(ConfigManager(guild).getTagBySteamId(sbSteamId)+ ": "+ ConfigManager().getCurrentNameBySteamId(sbSteamId))
+                        existSbStr = MD_InLineCodeFormatList(newList)
+
+                        #获取服务器名称
+                        if ServerInfoConstants.serverName in serverInfoDict[ip]:
+                            serverName = serverInfoDict[ip][ServerInfoConstants.serverName]
+                        else:
+                            serverName = "UNKNOWN"
+                        
+                        #如果服务器确实有SB
+                        if len(newList) > 0:
+                            count += 1
+                            flag = 1
+                            serverInfoMsg += f"{str(count)}、{serverName}\n     IP： [{ip}(点击加入服务器)]({redirectUrl}) , 服务器人数**{len(value[ServerInfoConstants.serverPlayerList])}**， 存在玩家：{existSbStr}\n"        
+                        
                 if flag == 0:
                     serverInfoMsg += "没有查询到玩家\n"
                 serverInfoMsg += "---\n"
