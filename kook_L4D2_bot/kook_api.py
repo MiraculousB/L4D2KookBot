@@ -176,9 +176,9 @@ class KookMessageUtil:
         buttonDict["elements"][0]["text"]["content"] = Bot_Constants.BUTTON_QUERY_PLAYER
         buttonDict["elements"][0]["value"] = ButtonEvent(ButtonEventType.QUERY_PLAYER, guildId, "").to_json()
         serverMsgDict["text"]["content"] = serverInfoMsg
-        current_timestamp = int(datetime.now().timestamp()) *1000
+        current_timestamp = int(datetime.now().timestamp()) * 1000
         countDownDict["startTime"] = current_timestamp
-        countDownDict["endTime"] = current_timestamp + 60000
+        countDownDict["endTime"] = current_timestamp + Bot_Constants.COUNT_DOWN_TIME
 
         jsonStr = json.dumps(my_dict)
         return jsonStr
