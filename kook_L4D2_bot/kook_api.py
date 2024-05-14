@@ -29,7 +29,7 @@ class KookApiClient:
         postData = {"msg_id": msgId}
         print(f"删除消息：{postData}")
 
-        response = requests.post(url, headers=self.headers, data=json.dumps(postData))
+        response = requests.post(url, headers=self.headers, data=json.dumps(postData), timeout=2)
         jsonData = json.loads(response.text)
 
         return jsonData
@@ -39,7 +39,7 @@ class KookApiClient:
         url += "?target_id=" + channelId
         url += "?page_size=" + "10"
 
-        response = requests.get(url, headers=self.headers)
+        response = requests.get(url, headers=self.headers, timeout=2)
         jsonData = json.loads(response.text)
 
         return jsonData
@@ -50,7 +50,7 @@ class KookApiClient:
         postData = {"msg_id": msgId, "content": newContent}
         print(f"更新消息：{postData}")
 
-        response = requests.post(url, headers=self.headers, data=json.dumps(postData))
+        response = requests.post(url, headers=self.headers, data=json.dumps(postData), timeout=2)
         jsonData = json.loads(response.text)
 
         return jsonData
@@ -65,7 +65,7 @@ class KookApiClient:
         }
         print(f"发送消息：{content}")
 
-        response = requests.post(url, headers=self.headers, data=json.dumps(postData))
+        response = requests.post(url, headers=self.headers, data=json.dumps(postData), timeout=2)
         jsonData = json.loads(response.text)
 
         return jsonData
@@ -80,7 +80,7 @@ class KookApiClient:
         }
         print(f"发送消息：{content}")
 
-        response = requests.post(url, headers=self.headers, data=json.dumps(postData))
+        response = requests.post(url, headers=self.headers, data=json.dumps(postData), timeout=2)
         jsonData = json.loads(response.text)
 
         return jsonData
