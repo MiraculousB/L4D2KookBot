@@ -16,10 +16,7 @@ class MD_InLineCodeFormatList(list):
         for i in self:
             listStr += f"`{i}`, "
         return listStr[:-2]
-    
 
-
-@singleton
 class KookL4D2Bot:
     def __init__(self):
         botToken = ConfigManager().query(ConfigType.BOT_TOKEN)
@@ -76,7 +73,7 @@ class KookL4D2Bot:
 
         @self.bot.on_startup
         async def bot_start_task(bot: Bot):
-            KookMessageUtil().clearInvalidMsg()
+            await KookMessageUtil().clearAllInvalidMsg()
 
             guildList = ConfigManager().query(ConfigType.GUILD)
             channelIdList = [ConfigManager(guild).query(ConfigType.CHANNEL_ID) for guild in guildList]
@@ -144,7 +141,7 @@ class KookL4D2Bot:
         @self.bot.task.add_interval(minutes=Bot_Constants.TASK_INTERVAL_CLEAR_MSG)
         async def task_clear_invalid_msg():
             try:
-                KookMessageUtil().clearInvalidMsg()
+                await KookMessageUtil().clearAllInvalidMsg()
             except Exception as e:
                 traceback.print_exc()
 
@@ -167,11 +164,16 @@ class KookL4D2Bot:
             playerInfoDict = await SourceServerScraper().query(QueryType.PLAYER_INFO)
             serverInfoDict = await SourceServerScraper().query(QueryType.SERVER_INFO)
             currentTime = datetime.now().strftime("%H:%M:%S")
-            msgDict = defaultdict(dict)
+            msgDict = defaultdict(dict) #每个频道应发的消息
             guildIdList = ConfigManager().query(ConfigType.GUILD)
+
+            for ip, value in playerInfoDict.items(): #更新扫描表
+                notFoundIpDict[ip] = 0
+
             for guild in guildIdList: #遍历KOOK服务器
                 count = 0
                 flag = 0
+                print(f"更新于{currentTime}")
                 serverInfoMsg = f"---\n更新于*{currentTime}*\n"
                 for ip, value in playerInfoDict.items(): #遍历服务器用户信息，给kook应发的消息赋值
                     if ServerInfoConstants.sbList in value:
@@ -205,7 +207,7 @@ class KookL4D2Bot:
                 serverInfoMsg += "---\n"
                 msgDict[guild] = serverInfoMsg
 
-            KookMessageUtil().updateServerPlayerMsg(msgDict)
+            await KookMessageUtil().updateAllServerPlayerMsg(msgDict)
         except Exception as e:
             traceback.print_exc()
 

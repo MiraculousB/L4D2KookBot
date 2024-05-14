@@ -48,6 +48,8 @@ class SourceServerScraper:
 
         async def serverDataCallback(responeData: bytes, targetAddress: str, queryType: QueryType):
             if queryType == QueryType.PLAYER_INFO:
+                if responeData is not None:
+                    res[targetAddress] = {}
                 sbList,serverPlayerList = self.prasePlayerInfo(responeData)
                 if len(serverPlayerList) != 0:
                     res[targetAddress][ServerInfoConstants.serverPlayerList] = serverPlayerList

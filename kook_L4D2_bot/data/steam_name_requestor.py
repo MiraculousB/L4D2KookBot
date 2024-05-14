@@ -16,7 +16,7 @@ class SteamNameRequestor:
 
     async def getNameBySteamIdAsync(self, loop):
         try:
-            response = await loop.run_in_executor(None, requests.get, self.url)
+            response = await loop.run_in_executor(None, requests.get, self.url, timeout=2)
             html_content = response.text
             return self.steamId, self.getNameByHtmlText(html_content)
         except Exception as e:
@@ -24,7 +24,7 @@ class SteamNameRequestor:
             return "", ""
 
     def getNameBySteamId(self):
-        response = requests.get(self.url, headers=self.headers)
+        response = requests.get(self.url, headers=self.headers, timeout=2)
         html_content = response.text
         return self.getNameByHtmlText(html_content)
 

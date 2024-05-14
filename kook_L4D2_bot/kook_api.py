@@ -1,3 +1,4 @@
+import asyncio
 import requests
 import traceback
 import json
@@ -28,7 +29,7 @@ class KookApiClient:
         postData = {"msg_id": msgId}
         print(f"删除消息：{postData}")
 
-        response = requests.post(url, headers=self.headers, data=json.dumps(postData))
+        response = requests.post(url, headers=self.headers, data=json.dumps(postData), timeout=2)
         jsonData = json.loads(response.text)
 
         return jsonData
@@ -38,7 +39,7 @@ class KookApiClient:
         url += "?target_id=" + channelId
         url += "?page_size=" + "10"
 
-        response = requests.get(url, headers=self.headers)
+        response = requests.get(url, headers=self.headers, timeout=2)
         jsonData = json.loads(response.text)
 
         return jsonData
@@ -49,7 +50,7 @@ class KookApiClient:
         postData = {"msg_id": msgId, "content": newContent}
         print(f"更新消息：{postData}")
 
-        response = requests.post(url, headers=self.headers, data=json.dumps(postData))
+        response = requests.post(url, headers=self.headers, data=json.dumps(postData), timeout=2)
         jsonData = json.loads(response.text)
 
         return jsonData
@@ -64,7 +65,7 @@ class KookApiClient:
         }
         print(f"发送消息：{content}")
 
-        response = requests.post(url, headers=self.headers, data=json.dumps(postData))
+        response = requests.post(url, headers=self.headers, data=json.dumps(postData), timeout=2)
         jsonData = json.loads(response.text)
 
         return jsonData
@@ -79,45 +80,64 @@ class KookApiClient:
         }
         print(f"发送消息：{content}")
 
-        response = requests.post(url, headers=self.headers, data=json.dumps(postData))
+        response = requests.post(url, headers=self.headers, data=json.dumps(postData), timeout=2)
         jsonData = json.loads(response.text)
 
         return jsonData
 
 class KookMessageUtil:
-    def updateServerPlayerMsg(self, msgDict: dict): # todo：异步
-        client = KookApiClient()
+    async def updateAllServerPlayerMsg(self, msgDict: dict):
+        tasks = []
         for guildId, serverInfoContent in msgDict.items():
             try:
-                channelId = ConfigManager(guildId).query(ConfigType.CHANNEL_ID)
-                cardMsg = self._getCardMessageContent(guildId, serverInfoContent)
-
-                lastestMsgId = client.getMsgList(channelId)["data"]["items"][-1]["id"]
-                lastPlayerInfoMsgId = ConfigManager(guildId).query(ConfigType.LAST_PLAYER_INFO_MSG_ID)
-
-                if lastestMsgId != lastPlayerInfoMsgId:
-                    client.deleteMsg(lastPlayerInfoMsgId)
-                    newMsgId = client.sendCardMsg(cardMsg, channelId)["data"]["msg_id"]
-                    ConfigManager(guildId).updateOrAdd(ConfigType.LAST_PLAYER_INFO_MSG_ID, newMsgId)
-                else:
-                    client.updateMsg(lastPlayerInfoMsgId, cardMsg)
+                loop = asyncio.get_event_loop()
+                tasks.append(loop.run_in_executor(None, self.updateServerPlayerMsg, guildId, serverInfoContent))
+                await asyncio.gather(*tasks)
             except Exception as e:
                 traceback.print_exc()
+    
+    def updateServerPlayerMsg(self, guildId: str, serverInfoContent: str):
+        try:
+            client = KookApiClient()
+            channelId = ConfigManager(guildId).query(ConfigType.CHANNEL_ID)
+            cardMsg = self._getCardMessageContent(guildId, serverInfoContent)
 
-    def clearInvalidMsg(self): # todo：异步
+            lastestMsgId = client.getMsgList(channelId)["data"]["items"][-1]["id"]
+            lastPlayerInfoMsgId = ConfigManager(guildId).query(ConfigType.LAST_PLAYER_INFO_MSG_ID)
+
+            if lastestMsgId != lastPlayerInfoMsgId:
+                client.deleteMsg(lastPlayerInfoMsgId)
+                newMsgId = client.sendCardMsg(cardMsg, channelId)["data"]["msg_id"]
+                ConfigManager(guildId).updateOrAdd(ConfigType.LAST_PLAYER_INFO_MSG_ID, newMsgId)
+            else:
+                client.updateMsg(lastPlayerInfoMsgId, cardMsg)
+        except Exception as e:
+            traceback.print_exc()
+
+
+    async def clearAllInvalidMsg(self):
         guildIdList = ConfigManager().query(ConfigType.GUILD)
+        tasks = []
         for guildId in guildIdList:
             try:
-                client = KookApiClient()
-                channelId = ConfigManager(guildId).query(ConfigType.CHANNEL_ID)
-                msgList = client.getMsgList(channelId)["data"]["items"]
-                for i in msgList:
-                    if i['author']['id'] == ConfigManager().query(ConfigType.BOT_ID) and i['id']!=ConfigManager(guildId).query(ConfigType.LAST_PLAYER_INFO_MSG_ID):
-                        client.deleteMsg(i['id'])
-                    if i['content'].startswith('/添加玩家') or i['content'].startswith('/删除玩家') or i['content'].startswith('/帮助'):
-                        client.deleteMsg(i['id'])
+                loop = asyncio.get_event_loop()
+                tasks.append(loop.run_in_executor(None, self.clearInvalidMsg, guildId))
+                await asyncio.gather(*tasks)
             except Exception as e:
                 traceback.print_exc()
+
+    def clearInvalidMsg(self, guildId):
+        try:
+            client = KookApiClient()
+            channelId = ConfigManager(guildId).query(ConfigType.CHANNEL_ID)
+            msgList = client.getMsgList(channelId)["data"]["items"]
+            for i in msgList:
+                if i['author']['id'] == ConfigManager().query(ConfigType.BOT_ID) and i['id']!=ConfigManager(guildId).query(ConfigType.LAST_PLAYER_INFO_MSG_ID):
+                    client.deleteMsg(i['id'])
+                if i['content'].startswith('/添加玩家') or i['content'].startswith('/删除玩家') or i['content'].startswith('/帮助'):
+                    client.deleteMsg(i['id'])
+        except Exception as e:
+            traceback.print_exc()
 
     def _getCardMessageContent(self, guildId: str, serverInfoMsg: str):
         jsonStr = '''
@@ -176,9 +196,9 @@ class KookMessageUtil:
         buttonDict["elements"][0]["text"]["content"] = Bot_Constants.BUTTON_QUERY_PLAYER
         buttonDict["elements"][0]["value"] = ButtonEvent(ButtonEventType.QUERY_PLAYER, guildId, "").to_json()
         serverMsgDict["text"]["content"] = serverInfoMsg
-        current_timestamp = int(datetime.now().timestamp()) *1000
+        current_timestamp = int(datetime.now().timestamp()) * 1000
         countDownDict["startTime"] = current_timestamp
-        countDownDict["endTime"] = current_timestamp + 60000
+        countDownDict["endTime"] = current_timestamp + Bot_Constants.COUNT_DOWN_TIME
 
         jsonStr = json.dumps(my_dict)
         return jsonStr
