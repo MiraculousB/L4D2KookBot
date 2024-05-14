@@ -56,7 +56,7 @@ class SourceServerScraper:
                         logServerName = cacheServerInfo[targetAddress][ServerInfoConstants.serverName]
                     else:
                         logServerName = "UNKNOWN"
-                    print(f"服务器IP：{targetAddress}，服务器名称：{logServerName}\n存在玩家：{serverPlayerList}")
+                    print(f"服务器IP：{targetAddress}，服务器名称：{logServerName}\n存在玩家：{serverPlayerList}\n")
                     res[targetAddress][ServerInfoConstants.serverPlayerList] = serverPlayerList
                 if len(sbList) != 0:
                     foundNameList = []
