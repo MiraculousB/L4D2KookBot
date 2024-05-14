@@ -1,17 +1,28 @@
+import asyncio
 import copy
 import json
-import os
+import threading
+
+lockDict = {}
 
 class JsonReader():
     """
     用于Json文件读写自动保存
     """
-    def __init__(self, file_name):
+    def __init__(self, file_name, isLock = False):
+        self.isLock = isLock
         self.file_name = file_name+".json"
         self.variable_data = None
         self.origin_data = None
 
+        if self.file_name not in lockDict:
+            lockDict[self.file_name] = threading.Condition()
+
     def __enter__(self):
+        if self.isLock:
+            lockDict[self.file_name].acquire(timeout=1)
+            print(f"get {self.file_name} lock")
+
         try:
             with open(self.file_name,mode='r',encoding='utf-8') as ff:
                 pass
@@ -35,6 +46,6 @@ class JsonReader():
             with open(self.file_name, "w", encoding="utf-8") as f:
                 json.dump(self.variable_data, f, ensure_ascii=False, indent=4)
 
-if __name__ == "__main__":
-    with JsonReader("test") as data:
-        data['ip'] = "123"
+        if self.isLock:
+            lockDict[self.file_name].release()
+            print(f"release {self.file_name} lock")

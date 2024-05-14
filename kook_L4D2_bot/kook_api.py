@@ -1,3 +1,4 @@
+import asyncio
 import requests
 import traceback
 import json
@@ -85,39 +86,58 @@ class KookApiClient:
         return jsonData
 
 class KookMessageUtil:
-    def updateServerPlayerMsg(self, msgDict: dict): # todo：异步
-        client = KookApiClient()
+    async def updateAllServerPlayerMsg(self, msgDict: dict):
+        tasks = []
         for guildId, serverInfoContent in msgDict.items():
             try:
-                channelId = ConfigManager(guildId).query(ConfigType.CHANNEL_ID)
-                cardMsg = self._getCardMessageContent(guildId, serverInfoContent)
-
-                lastestMsgId = client.getMsgList(channelId)["data"]["items"][-1]["id"]
-                lastPlayerInfoMsgId = ConfigManager(guildId).query(ConfigType.LAST_PLAYER_INFO_MSG_ID)
-
-                if lastestMsgId != lastPlayerInfoMsgId:
-                    client.deleteMsg(lastPlayerInfoMsgId)
-                    newMsgId = client.sendCardMsg(cardMsg, channelId)["data"]["msg_id"]
-                    ConfigManager(guildId).updateOrAdd(ConfigType.LAST_PLAYER_INFO_MSG_ID, newMsgId)
-                else:
-                    client.updateMsg(lastPlayerInfoMsgId, cardMsg)
+                loop = asyncio.get_event_loop()
+                tasks.append(loop.run_in_executor(None, self.updateServerPlayerMsg, guildId, serverInfoContent))
+                await asyncio.gather(*tasks)
             except Exception as e:
                 traceback.print_exc()
+    
+    def updateServerPlayerMsg(self, guildId: str, serverInfoContent: str):
+        try:
+            client = KookApiClient()
+            channelId = ConfigManager(guildId).query(ConfigType.CHANNEL_ID)
+            cardMsg = self._getCardMessageContent(guildId, serverInfoContent)
 
-    def clearInvalidMsg(self): # todo：异步
+            lastestMsgId = client.getMsgList(channelId)["data"]["items"][-1]["id"]
+            lastPlayerInfoMsgId = ConfigManager(guildId).query(ConfigType.LAST_PLAYER_INFO_MSG_ID)
+
+            if lastestMsgId != lastPlayerInfoMsgId:
+                client.deleteMsg(lastPlayerInfoMsgId)
+                newMsgId = client.sendCardMsg(cardMsg, channelId)["data"]["msg_id"]
+                ConfigManager(guildId).updateOrAdd(ConfigType.LAST_PLAYER_INFO_MSG_ID, newMsgId)
+            else:
+                client.updateMsg(lastPlayerInfoMsgId, cardMsg)
+        except Exception as e:
+            traceback.print_exc()
+
+
+    async def clearAllInvalidMsg(self):
         guildIdList = ConfigManager().query(ConfigType.GUILD)
+        tasks = []
         for guildId in guildIdList:
             try:
-                client = KookApiClient()
-                channelId = ConfigManager(guildId).query(ConfigType.CHANNEL_ID)
-                msgList = client.getMsgList(channelId)["data"]["items"]
-                for i in msgList:
-                    if i['author']['id'] == ConfigManager().query(ConfigType.BOT_ID) and i['id']!=ConfigManager(guildId).query(ConfigType.LAST_PLAYER_INFO_MSG_ID):
-                        client.deleteMsg(i['id'])
-                    if i['content'].startswith('/添加玩家') or i['content'].startswith('/删除玩家') or i['content'].startswith('/帮助'):
-                        client.deleteMsg(i['id'])
+                loop = asyncio.get_event_loop()
+                tasks.append(loop.run_in_executor(None, self.clearInvalidMsg, guildId))
+                await asyncio.gather(*tasks)
             except Exception as e:
                 traceback.print_exc()
+
+    def clearInvalidMsg(self, guildId):
+        try:
+            client = KookApiClient()
+            channelId = ConfigManager(guildId).query(ConfigType.CHANNEL_ID)
+            msgList = client.getMsgList(channelId)["data"]["items"]
+            for i in msgList:
+                if i['author']['id'] == ConfigManager().query(ConfigType.BOT_ID) and i['id']!=ConfigManager(guildId).query(ConfigType.LAST_PLAYER_INFO_MSG_ID):
+                    client.deleteMsg(i['id'])
+                if i['content'].startswith('/添加玩家') or i['content'].startswith('/删除玩家') or i['content'].startswith('/帮助'):
+                    client.deleteMsg(i['id'])
+        except Exception as e:
+            traceback.print_exc()
 
     def _getCardMessageContent(self, guildId: str, serverInfoMsg: str):
         jsonStr = '''
