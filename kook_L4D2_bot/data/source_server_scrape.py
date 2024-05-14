@@ -52,11 +52,16 @@ class SourceServerScraper:
                     res[targetAddress] = {}
                 sbList,serverPlayerList = self.prasePlayerInfo(responeData)
                 if len(serverPlayerList) != 0:
+                    if ServerInfoConstants.serverName in cacheServerInfo[targetAddress]:
+                        logServerName = cacheServerInfo[targetAddress][ServerInfoConstants.serverName]
+                    else:
+                        logServerName = "UNKNOWN"
+                    print(f"服务器IP：{targetAddress}，服务器名称：{logServerName}\n存在玩家：{serverPlayerList}")
                     res[targetAddress][ServerInfoConstants.serverPlayerList] = serverPlayerList
                 if len(sbList) != 0:
                     foundNameList = []
                     for i in sbList:
-                        foundNameList.append(i) # B：Miraculous_B
+                        foundNameList.append(i)
                         recentlyActiveSteamId[ConfigManager().getSteamIdByCurrentName(i)] = time.time()
                     res[targetAddress][ServerInfoConstants.sbList] = foundNameList
             elif queryType == QueryType.SERVER_INFO:

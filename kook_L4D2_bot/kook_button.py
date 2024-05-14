@@ -11,5 +11,3 @@ class ButtonEvent:
 
     def to_json(self) -> str:
         return f'{{"event": "{self.event}", "guildId": "{self.guildId}", "value": "{self.value}"}}'
-    
-print(ButtonEvent('qwq',"abc","123").to_json())
