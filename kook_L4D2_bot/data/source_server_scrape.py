@@ -62,7 +62,9 @@ class SourceServerScraper:
                     foundNameList = []
                     for i in sbList:
                         foundNameList.append(i)
-                        recentlyActiveSteamId[ConfigManager().getSteamIdByCurrentName(i)] = time.time()
+                        steamId = ConfigManager().getSteamIdByCurrentName(i)
+                        if steamId is not None:
+                            recentlyActiveSteamId[steamId] = time.time()
                     res[targetAddress][ServerInfoConstants.sbList] = foundNameList
             elif queryType == QueryType.SERVER_INFO:
                 serverName,mapName = self.praseServerInfo(responeData)
