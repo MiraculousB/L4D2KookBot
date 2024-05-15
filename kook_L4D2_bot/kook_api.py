@@ -85,7 +85,7 @@ class KookApiClient:
 
         return jsonData
 
-class KookMessageUtil:
+class KookService:
     async def updateAllServerPlayerMsg(self, msgDict: dict):
         tasks = []
         for guildId, serverInfoContent in msgDict.items():
