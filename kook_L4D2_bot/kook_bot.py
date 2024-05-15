@@ -75,6 +75,7 @@ class KookL4D2Bot:
         @self.bot.on_startup
         async def bot_start_task(bot: Bot):
             await KookService().clearAllInvalidMsg()
+            await self.checkIfSetupGuild()
 
             guildList = ConfigManager().query(ConfigType.GUILD)
             channelIdList = [ConfigManager(guild).query(ConfigType.CHANNEL_ID) for guild in guildList]
@@ -222,8 +223,10 @@ class KookL4D2Bot:
 
     async def checkIfSetupGuild(self):
         try:
+            print("checkIfSetupGuild")
             guildList = await self.bot.client.fetch_guild_list()
             if len(guildList) == 0:
+                print("len(guildList) == 0 return")
                 return
 
             # remove if not exist
@@ -231,15 +234,18 @@ class KookL4D2Bot:
             saveGuildIdList = ConfigManager().query(ConfigType.GUILD)
             for guild_id in saveGuildIdList:
                 if guild_id not in realGuildIdList:
+                    print(f"guild_id: {guild_id} not found, try delete.")
                     self._unSetupGuild(guild_id)
 
             for guild in guildList:
-                self._setupGuild(guild)
+                await self._setupGuild(guild)
         except Exception as e:
             traceback.print_exc()
 
     async def _setupGuild(self, guild: Guild):
+        print(f"setupGuild {guild.id}")
         channel = await self._getGuildChannel(Bot_Constants.STRING_BROADCAST_CHANNEL_NAME, guild)
+        print(f"setupGuild get channelId {channel.id}")
         ConfigManager().updateOrAdd(ConfigType.GUILD, guild.id)
         ConfigManager(guild.id).updateOrAdd(ConfigType.CHANNEL_ID, channel.id)
 
