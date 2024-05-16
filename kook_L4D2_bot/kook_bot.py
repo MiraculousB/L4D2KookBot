@@ -1,9 +1,10 @@
 import concurrent.futures
 from datetime import datetime
+from typing import List
 from khl import EventTypes, Bot, Event
 from khl.card import Card, CardMessage, Module, Types, Element
 import traceback
-from khl import Bot, Message
+from khl import Bot, Message, Guild, PublicChannel
 from .kook_api import *
 from .common import *
 from .data import *
@@ -22,7 +23,7 @@ class KookL4D2Bot:
         botToken = ConfigManager().query(ConfigType.BOT_TOKEN)
         self.kookClient = KookApiClient(botToken)
         self.bot = Bot(token=botToken)
-        self.commonClient = CommonApiClient()
+        self.pClient = PersonnalApiClient(ConfigManager().query(ConfigType.SERVER_BASE_URL))
 
     def setupBot(self):
         @self.bot.command(name="添加玩家")
@@ -73,7 +74,8 @@ class KookL4D2Bot:
 
         @self.bot.on_startup
         async def bot_start_task(bot: Bot):
-            await KookMessageUtil().clearAllInvalidMsg()
+            await KookService().clearAllInvalidMsg()
+            await self.checkIfSetupGuild()
 
             guildList = ConfigManager().query(ConfigType.GUILD)
             channelIdList = [ConfigManager(guild).query(ConfigType.CHANNEL_ID) for guild in guildList]
@@ -96,26 +98,28 @@ class KookL4D2Bot:
 
         @self.bot.on_event(EventTypes.MESSAGE_BTN_CLICK)
         async def btn_click_event(b: Bot, e: Event):
-            jsonDict = json.loads(e.body["value"])
-            guild_id = jsonDict["guildId"]
-            value = jsonDict["value"]
-            if jsonDict["event"] == ButtonEventType.QUERY_PLAYER:
-                await self.queryPlayers(guild_id)
+            try:
+                jsonDict = json.loads(e.body["value"])
+                guild_id = jsonDict["guildId"]
+                value = jsonDict["value"]
+                if jsonDict["event"] == ButtonEventType.QUERY_PLAYER:
+                    await self.queryPlayers(guild_id)
+            except Exception as e:
+                traceback.print_exc()
 
         @self.bot.on_event(EventTypes.SELF_JOINED_GUILD)
         async def channel_join_event(b: Bot, e: Event):
-            guild_id = e.body['guild_id']
-            guild = await b.client.fetch_guild(guild_id)
-            channel = await guild.create_text_channel(Bot_Constants.STRING_BROADCAST_CHANNEL_NAME)
-            self.sendMsg(Bot_Constants.STRING_FIRST_JOIN, channel.id)
-
-            ConfigManager().updateOrAdd(ConfigType.GUILD, guild_id)
-            ConfigManager(guild_id).updateOrAdd(ConfigType.CHANNEL_ID, channel.id)
+            try:
+                guild_id = e.body['guild_id']
+                guild = await b.client.fetch_guild(guild_id)
+                await self._setupGuild(guild)
+            except Exception as e:
+                traceback.print_exc()
 
         @self.bot.on_event(EventTypes.SELF_EXITED_GUILD)
         async def channel_exit_event(b: Bot, e: Event):
             guild_id = e.body['guild_id']
-            ConfigManager().delete(ConfigType.GUILD, guild_id)
+            self._unSetupGuild(guild_id)
 
         @self.bot.task.add_interval(minutes=Bot_Constants.TASK_INTERVAL_FETCH_SERVER_INFO)
         async def task_updateSbInfoMsg():
@@ -141,14 +145,14 @@ class KookL4D2Bot:
         @self.bot.task.add_interval(minutes=Bot_Constants.TASK_INTERVAL_CLEAR_MSG)
         async def task_clear_invalid_msg():
             try:
-                await KookMessageUtil().clearAllInvalidMsg()
+                await KookService().clearAllInvalidMsg()
             except Exception as e:
                 traceback.print_exc()
 
         @self.bot.task.add_interval(minutes=Bot_Constants.TASK_INTERVAL_SETUP_CHECK)
         async def task_check_if_exist_unsetup_guild():
             try:
-                pass
+                await self.checkIfSetupGuild()
             except Exception as e:
                 traceback.print_exc()        
 
@@ -184,7 +188,7 @@ class KookL4D2Bot:
                         for sbSteamId in serverSbPlayerSteamIdList:
                             if ConfigManager(guild).isContainSteamId(guildSbPlayerInfoList, sbSteamId): #如果sbSteamId包含在服务器的sb列表中
                                 flag = 1
-                                redirectUrl = self.commonClient.getShortUrl(
+                                redirectUrl = self.pClient.getRedirectUrl(
                                     "steam://connect/" + ip
                                 )
                                 newList.append(ConfigManager(guild).getTagBySteamId(sbSteamId)+ ": "+ ConfigManager().getCurrentNameBySteamId(sbSteamId))
@@ -207,7 +211,7 @@ class KookL4D2Bot:
                 serverInfoMsg += "---\n"
                 msgDict[guild] = serverInfoMsg
 
-            await KookMessageUtil().updateAllServerPlayerMsg(msgDict)
+            await KookService().updateAllServerPlayerMsg(msgDict)
         except Exception as e:
             traceback.print_exc()
 
@@ -217,10 +221,45 @@ class KookL4D2Bot:
         except Exception as e:
             traceback.print_exc()
 
-    async def setupGuild(self, guild_id: str):
-        guild = await self.bot.client.fetch_guild(guild_id)
-        channel = await guild.create_text_channel(Bot_Constants.STRING_BROADCAST_CHANNEL_NAME)
-        channel.send(Bot_Constants.STRING_FIRST_JOIN)
+    async def checkIfSetupGuild(self):
+        try:
+            print("checkIfSetupGuild")
+            guildList = await self.bot.client.fetch_guild_list()
+            if len(guildList) == 0:
+                print("len(guildList) == 0 return")
+                return
+
+            # remove if not exist
+            realGuildIdList = [guild.id for guild in guildList]
+            saveGuildIdList = ConfigManager().query(ConfigType.GUILD)
+            for guild_id in saveGuildIdList:
+                if guild_id not in realGuildIdList:
+                    print(f"guild_id: {guild_id} not found, try delete.")
+                    self._unSetupGuild(guild_id)
+
+            for guild in guildList:
+                await self._setupGuild(guild)
+        except Exception as e:
+            traceback.print_exc()
+
+    async def _setupGuild(self, guild: Guild):
+        print(f"setupGuild {guild.id}")
+        channel = await self._getGuildChannel(Bot_Constants.STRING_BROADCAST_CHANNEL_NAME, guild)
+        print(f"setupGuild get channelId {channel.id}")
+        ConfigManager().updateOrAdd(ConfigType.GUILD, guild.id)
+        ConfigManager(guild.id).updateOrAdd(ConfigType.CHANNEL_ID, channel.id)
+
+    def _unSetupGuild(self, guild_id: str):
+        ConfigManager().delete(ConfigType.GUILD, guild_id)
+
+    async def _getGuildChannel(self, channelName: str, guild: Guild):
+        channelList = await guild.fetch_channel_list()
+        for existChannel in channelList:
+            if existChannel.name == channelName:
+                return existChannel
+        channel = await guild.create_text_channel(channelName)
+        await self.bot.client.send(channel, Bot_Constants.STRING_FIRST_JOIN)
+        return channel
 
     def run(self):
         self.setupBot()

@@ -48,7 +48,7 @@ class KookApiClient:
     def updateMsg(self, msgId: str, newContent: str):
         url = self.UPDATE_MSG_URL
         postData = {"msg_id": msgId, "content": newContent}
-        print(f"更新消息：{postData}")
+        #print(f"更新消息：{postData}")
 
         response = requests.post(url, headers=self.headers, data=json.dumps(postData), timeout=2)
         jsonData = json.loads(response.text)
@@ -63,7 +63,7 @@ class KookApiClient:
             "content": content,
             "type" : 9
         }
-        print(f"发送消息：{content}")
+        #print(f"发送消息：{content}")
 
         response = requests.post(url, headers=self.headers, data=json.dumps(postData), timeout=2)
         jsonData = json.loads(response.text)
@@ -78,14 +78,14 @@ class KookApiClient:
             "content": content,
             "type" : 10
         }
-        print(f"发送消息：{content}")
+        #print(f"发送消息：{content}")
 
         response = requests.post(url, headers=self.headers, data=json.dumps(postData), timeout=2)
         jsonData = json.loads(response.text)
 
         return jsonData
 
-class KookMessageUtil:
+class KookService:
     async def updateAllServerPlayerMsg(self, msgDict: dict):
         tasks = []
         for guildId, serverInfoContent in msgDict.items():
@@ -98,6 +98,7 @@ class KookMessageUtil:
     
     def updateServerPlayerMsg(self, guildId: str, serverInfoContent: str):
         try:
+            print(f"更新消息：{guildId}")
             client = KookApiClient()
             channelId = ConfigManager(guildId).query(ConfigType.CHANNEL_ID)
             cardMsg = self._getCardMessageContent(guildId, serverInfoContent)
@@ -128,6 +129,7 @@ class KookMessageUtil:
 
     def clearInvalidMsg(self, guildId):
         try:
+            print(f"清除消息：{guildId}")
             client = KookApiClient()
             channelId = ConfigManager(guildId).query(ConfigType.CHANNEL_ID)
             msgList = client.getMsgList(channelId)["data"]["items"]

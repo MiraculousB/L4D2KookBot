@@ -21,6 +21,7 @@ class ConfigType:
     #config
     BOT_TOKEN = "BOT_TOKEN"
     STEAM_API_KEY = "STEAM_API_KEY"
+    SERVER_BASE_URL = "SERVER_BASE_URL"
 
 class JsonFieldConstants:
     #channel_private
@@ -42,6 +43,7 @@ class JsonFieldConstants:
     #config
     botToken = "bot_token"
     steamKey = "steam_api_key"
+    serverBaseUrl = "server_base_url"
 
 class JsonConstants:
     PUBLIC_DATA = "public_data"
@@ -98,11 +100,22 @@ class ConfigManager:
                 steamId = args[0]
                 isExsit = self.isContainSteamId(data[JsonFieldConstants.playerInfo], steamId)
                 if isExsit:
-                    self._delBySteamId(data[JsonFieldConstants.playerInfo], steamId)
-            if ttype == ConfigType.GUILD:
+                    self._delPlayerInfoBySteamId(data[JsonFieldConstants.playerInfo], steamId)
+
+                # check if other guild exist steamId
+                guild_id_list = ConfigManager().query(ConfigType.GUILD)
+                for id in guild_id_list:
+                    with JsonReader(id) as data:
+                        if self.isContainSteamId(data[JsonFieldConstants.playerInfo], steamId):
+                            return
+
+                # delete steamId at pubData if not found steamId
                 with JsonReader(JsonConstants.PUBLIC_DATA, isLock=True) as pubData:
-                    if args[0] in pubData[JsonFieldConstants.guildList]:
-                        pubData[JsonFieldConstants.guildList].remove(args[0])
+                    self._delPlayerInfoBySteamId(pubData[JsonFieldConstants.playerInfo], steamId)
+
+            if ttype == ConfigType.GUILD:
+                if args[0] in data[JsonFieldConstants.guildList]:
+                    data[JsonFieldConstants.guildList].remove(args[0])
 
     def query(self, ttype: ConfigType):
         with JsonReader(self.configName) as data:
@@ -127,6 +140,8 @@ class ConfigManager:
                 return data[JsonFieldConstants.playerInfoMsgId]
             elif ttype == ConfigType.CHANNEL_ID:
                 return data[JsonFieldConstants.channelId]
+            elif ttype == ConfigType.SERVER_BASE_URL:
+                return data[JsonFieldConstants.serverBaseUrl]
 
     def queryGetString(self, ttype: ConfigType):
         res = ""
@@ -229,10 +244,10 @@ class ConfigManager:
                 flag = 1
         return flag
 
-    def _delBySteamId(self, playerInfoList: list, steamId: str):
-        for my_dict in playerInfoList:
-            if my_dict[JsonFieldConstants.PlayerInfo.STEAM_ID] == steamId:
-                playerInfoList.remove(my_dict)
+    def _delPlayerInfoBySteamId(self, playerInfoList: list, steamId: str):
+        for playerInfoDict in playerInfoList:
+            if playerInfoDict[JsonFieldConstants.PlayerInfo.STEAM_ID] == steamId:
+                playerInfoList.remove(playerInfoDict)
 
     def _updateTagBySteamId(self, data, steamId: str, tag: str):
         for playerInfoDict in data[JsonFieldConstants.playerInfo]:
@@ -256,7 +271,4 @@ class ConfigManager:
             JsonFieldConstants.PlayerInfo.STEAM_ID: steamId,
             JsonFieldConstants.PlayerInfo.CURRENT_NAME: currentName
         }
-        data[JsonFieldConstants.playerInfo].append(new_dict)   
-
-    def _isListContainStr(self, data: list, string: str):
-        return string in data
+        data[JsonFieldConstants.playerInfo].append(new_dict)

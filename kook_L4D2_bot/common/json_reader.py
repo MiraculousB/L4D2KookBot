@@ -40,7 +40,8 @@ class JsonReader():
 
     def __exit__(self, exc_type, exc_value, traceback):
         if self.origin_data == self.variable_data:
-            print(f"read {self.file_name}")
+            pass
+            #print(f"read {self.file_name}")
         else:
             print(f"write {self.file_name}")
             with open(self.file_name, "w", encoding="utf-8") as f:
