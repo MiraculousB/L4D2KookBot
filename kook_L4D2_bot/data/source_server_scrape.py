@@ -3,6 +3,7 @@ from time import sleep
 import asyncio
 from collections import defaultdict
 from .json_data_manager import *
+from ..common import source_sever_exec
 import time
 
 cacheServerInfo = defaultdict(dict)
@@ -85,14 +86,10 @@ class SourceServerScraper:
 
         for ip in self.ipList:
             if queryType==QueryType.SERVER_INFO and ip not in cacheServerInfo:
-                await asyncio.sleep(0.2)
-                print("正在搜索：", ip)
                 task_list.append(
                     self.send_with_retry(request_data, ip, queryType, callback=challengeCallback)
                 )
             elif queryType==QueryType.PLAYER_INFO:
-                await asyncio.sleep(0.2)
-                print("正在搜索：", ip)
                 task_list.append(
                     self.send_with_retry(request_data, ip, queryType, callback=challengeCallback)
                 )
@@ -119,7 +116,7 @@ class SourceServerScraper:
                 sock.settimeout(0.5)
 
                 loop = asyncio.get_event_loop()
-                data, sender_address = await loop.run_in_executor(None, sock.recvfrom, 4096)
+                data, sender_address = await loop.run_in_executor(source_sever_exec, sock.recvfrom, 4096)
 
                 #print(f"Received response: {data.hex()} from {sender_address}")
 

@@ -83,9 +83,11 @@ class KookL4D2Bot:
                 futures = [executor.submit(self.sendMsg, Bot_Constants.STRING_START_UP_MSG, channelId) for channelId in channelIdList]
                 results = [future.result() for future in concurrent.futures.as_completed(futures)]
 
-            await ConfigManager().updateAllCurrentName()
-            await ConfigManager().updateIpList()
-            await SourceServerScraper().query(QueryType.SERVER_INFO)
+            await asyncio.gather(
+                ConfigManager().updateAllCurrentName(),
+                ConfigManager().updateIpList(),
+                SourceServerScraper().query(QueryType.SERVER_INFO)
+            )
 
         @self.bot.on_shutdown
         async def test_shutdown_task(b: Bot):

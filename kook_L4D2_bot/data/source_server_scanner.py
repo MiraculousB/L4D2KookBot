@@ -1,5 +1,6 @@
 import asyncio
 import requests
+from ..common import steam_exec
 
 class ServerInfo:
     def __init__(self, ip, steamId, name, playerNum, maxPlayer, map) -> None:
@@ -20,7 +21,7 @@ class SourceServerScanner:
         loop = asyncio.get_event_loop()
 
         for name in nameList:
-            futures.append(loop.run_in_executor(None, self.get_l4d2_server, name))
+            futures.append(loop.run_in_executor(steam_exec, self.get_l4d2_server, name))
         await asyncio.gather(*futures)
 
         for i in futures:

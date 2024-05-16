@@ -2,7 +2,7 @@ import asyncio
 import requests
 import traceback
 import json
-from .common import printRes, singleton
+from .common import printRes, singleton, kook_exec
 from .data import ConfigManager,ConfigType
 from .constant import Bot_Constants
 from .kook_button import *
@@ -87,14 +87,12 @@ class KookApiClient:
 
 class KookService:
     async def updateAllServerPlayerMsg(self, msgDict: dict):
-        tasks = []
-        for guildId, serverInfoContent in msgDict.items():
-            try:
-                loop = asyncio.get_event_loop()
-                tasks.append(loop.run_in_executor(None, self.updateServerPlayerMsg, guildId, serverInfoContent))
-                await asyncio.gather(*tasks)
-            except Exception as e:
-                traceback.print_exc()
+        try:
+            loop = asyncio.get_event_loop()
+            tasks = [loop.run_in_executor(kook_exec, self.updateServerPlayerMsg, guildId, serverInfoContent) for guildId, serverInfoContent in msgDict.items()]
+            await asyncio.gather(*tasks)
+        except Exception as e:
+            traceback.print_exc()
     
     def updateServerPlayerMsg(self, guildId: str, serverInfoContent: str):
         try:
@@ -122,7 +120,7 @@ class KookService:
         for guildId in guildIdList:
             try:
                 loop = asyncio.get_event_loop()
-                tasks.append(loop.run_in_executor(None, self.clearInvalidMsg, guildId))
+                tasks.append(loop.run_in_executor(kook_exec, self.clearInvalidMsg, guildId))
                 await asyncio.gather(*tasks)
             except Exception as e:
                 traceback.print_exc()
