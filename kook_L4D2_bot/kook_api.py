@@ -1,3 +1,4 @@
+import re
 import asyncio
 import requests
 import traceback
@@ -100,8 +101,10 @@ class KookService:
             client = KookApiClient()
             channelId = ConfigManager(guildId).query(ConfigType.CHANNEL_ID)
             cardMsg = self._getCardMessageContent(guildId, serverInfoContent)
-
-            lastestMsgId = client.getMsgList(channelId)["data"]["items"][-1]["id"]
+            try:
+                lastestMsgId = client.getMsgList(channelId)["data"]["items"][-1]["id"]
+            except Exception as e:
+                lastestMsgId = None
             lastPlayerInfoMsgId = ConfigManager(guildId).query(ConfigType.LAST_PLAYER_INFO_MSG_ID)
 
             if lastestMsgId != lastPlayerInfoMsgId:
@@ -132,9 +135,12 @@ class KookService:
             channelId = ConfigManager(guildId).query(ConfigType.CHANNEL_ID)
             msgList = client.getMsgList(channelId)["data"]["items"]
             for i in msgList:
-                if i['author']['id'] == ConfigManager().query(ConfigType.BOT_ID) and i['id']!=ConfigManager(guildId).query(ConfigType.LAST_PLAYER_INFO_MSG_ID):
+                if i['id'] == ConfigManager(guildId).query(ConfigType.LAST_PLAYER_INFO_MSG_ID):
+                    continue
+                msgContent = i['content']
+                if i['author']['id'] == ConfigManager().query(ConfigType.BOT_ID):
                     client.deleteMsg(i['id'])
-                if i['content'].startswith('/添加玩家') or i['content'].startswith('/删除玩家') or i['content'].startswith('/帮助'):
+                if re.search(Bot_Constants.RE_PATTERN_ADD, msgContent) or re.search(Bot_Constants.RE_PATTERN_DELETE, msgContent):
                     client.deleteMsg(i['id'])
         except Exception as e:
             traceback.print_exc()

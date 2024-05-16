@@ -26,7 +26,7 @@ class KookL4D2Bot:
         self.pClient = PersonnalApiClient(ConfigManager().query(ConfigType.SERVER_BASE_URL))
 
     def setupBot(self):
-        @self.bot.command(name="添加玩家")
+        @self.bot.command(regex=r".*添加玩家\s*(\S*)\s*(\S*)\s*")
         async def addOrUpdateSB(msg: Message, steamId: str, tag: str):
             try:
                 parts = steamId.split(":")
@@ -40,7 +40,7 @@ class KookL4D2Bot:
                 traceback.print_exc()
 
 
-        @self.bot.command(name="删除玩家")
+        @self.bot.command(regex=r".*删除玩家\s*(\S*)\s*")
         async def deleteSB(msg: Message, steamId: str):
             try:
                 ConfigManager(msg.ctx.guild.id).delete(ConfigType.PLAYER_TAG_INFO, steamId)
@@ -50,7 +50,7 @@ class KookL4D2Bot:
             except Exception as e:
                 traceback.print_exc()
 
-        @self.bot.command(name="帮助")
+        @self.bot.command(regex=r".*帮助\s*")
         async def help(msg: Message):
             try:
                 await msg.reply(Bot_Constants.STRING_HELP_MSG)
@@ -74,23 +74,18 @@ class KookL4D2Bot:
 
         @self.bot.on_startup
         async def bot_start_task(bot: Bot):
-            await KookService().clearAllInvalidMsg()
-            await self.checkIfSetupGuild()
-
-            guildList = ConfigManager().query(ConfigType.GUILD)
-            channelIdList = [ConfigManager(guild).query(ConfigType.CHANNEL_ID) for guild in guildList]
-            with concurrent.futures.ThreadPoolExecutor() as executor:
-                futures = [executor.submit(self.sendMsg, Bot_Constants.STRING_START_UP_MSG, channelId) for channelId in channelIdList]
-                results = [future.result() for future in concurrent.futures.as_completed(futures)]
-
             await asyncio.gather(
+                KookService().clearAllInvalidMsg(),
+                self.checkIfSetupGuild(),
                 ConfigManager().updateAllCurrentName(),
                 ConfigManager().updateIpList(),
                 SourceServerScraper().query(QueryType.SERVER_INFO)
             )
+            await self.updateSbInfoMsg()
 
         @self.bot.on_shutdown
         async def test_shutdown_task(b: Bot):
+            # notification
             guildList = ConfigManager().query(ConfigType.GUILD)
             channelIdList = [ConfigManager(guild).query(ConfigType.CHANNEL_ID) for guild in guildList]
             with concurrent.futures.ThreadPoolExecutor() as executor:
