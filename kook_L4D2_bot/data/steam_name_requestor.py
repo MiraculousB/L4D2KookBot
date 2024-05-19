@@ -25,9 +25,13 @@ class SteamNameRequestor:
             return "", ""
 
     def getNameBySteamId(self):
-        response = requests.get(self.url, headers=self.headers, timeout=2)
-        html_content = response.text
-        return self.getNameByHtmlText(html_content)
+        try:
+            response = requests.get(self.url, headers=self.headers, timeout=2)
+            html_content = response.text
+            return self.getNameByHtmlText(html_content)
+        except Exception as e:
+            print("获取", self.url, "发生异常", e)
+            return "UNKNOWN"
 
     def getNameByHtmlText(self, html_content):
         # 使用BeautifulSoup解析HTML
