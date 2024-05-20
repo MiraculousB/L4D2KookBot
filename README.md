@@ -11,6 +11,11 @@ Testcase: 修改json文件，在pubdata中新增字段server_base_url
 + 删除无效steamId（没有包含在所有私有数据中）  
 Testcase: 删除存在2的steamId，删除存在1的steamId
 
++ 更新消息时显然没有多线程：已修复  
+
++ 指令前面带空格的情况：已修复  
+
+
 # TODO
 ## FEAT  
 + 车队分析，根据游玩时间，阵营？  
@@ -20,5 +25,3 @@ Testcase: 删除存在2的steamId，删除存在1的steamId
 ## BUGFIX
 + 处理转义markdown文本为纯文本：【zonemod】导致bug  
 + cacheServerInfo 更新策略：服务器名称和map会更新  
-+ 更新消息时显然没有多线程：没有感觉到多线程  
-+ 指令前面带空格的情况：可能使用其他@command指令  
