@@ -18,12 +18,13 @@ Testcase: 删除存在2的steamId，删除存在1的steamId
 
 # TODO
 ## FEAT  
-+ 类位置重构，更符合python规范
-+ 搭建webserver，方便跳转
++ 类位置重构，更符合python规范  
++ 搭建webserver，方便跳转  
 + 车队分析，根据游玩时间，阵营？  
 + 新增按钮查询服务器玩家状态：使用免费的敏感词过滤接口  
 + 追杀名单纯文本对齐
 
 ## BUGFIX
++ 重置steam_key，bot_token  
 + 处理转义markdown文本为纯文本：【zonemod】导致bug  
 + cacheServerInfo 更新策略：服务器名称和map会更新  
