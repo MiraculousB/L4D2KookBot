@@ -18,6 +18,7 @@ Testcase: 删除存在2的steamId，删除存在1的steamId
 
 # TODO
 ## FEAT  
++ 类位置重构，更符合python规范
 + 搭建webserver，方便跳转
 + 车队分析，根据游玩时间，阵营？  
 + 新增按钮查询服务器玩家状态：使用免费的敏感词过滤接口  
