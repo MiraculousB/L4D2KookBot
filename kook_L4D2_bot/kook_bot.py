@@ -76,6 +76,7 @@ class KookL4D2Bot:
         async def bot_start_task(bot: Bot):
             await asyncio.gather(
                 KookService().clearAllInvalidMsg(),
+                self.initData(),
                 self.checkIfSetupGuild(),
                 ConfigManager().updateAllCurrentName(),
                 ConfigManager().updateIpList(),
@@ -215,6 +216,13 @@ class KookL4D2Bot:
     async def queryPlayers(self, guild_id: str):
         try:
             self.sendMsg(ConfigManager(guild_id).queryGetString(ConfigType.PLAYER_TAG_INFO), ConfigManager(guild_id).query(ConfigType.CHANNEL_ID))
+        except Exception as e:
+            traceback.print_exc()
+
+    async def initData(self):
+        try:
+            user = await self.bot.fetch_me()
+            ConfigManager().updateOrAdd(ConfigType.BOT_ID, user.id)
         except Exception as e:
             traceback.print_exc()
 

@@ -12,4 +12,4 @@ class PersonnalApiClient:
         self.baseUrl = baseUrl
 
     def getRedirectUrl(self, url: str):
-        return self.baseUrl + f"index.html?target={url}"
+        return self.baseUrl + f"redirect?target={url}"
